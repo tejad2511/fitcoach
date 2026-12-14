@@ -579,6 +579,22 @@
     return Array.from(m.values()).sort((a, b) => a.name.localeCompare(b.name));
   }
   function foodByName(n) { const s = String(n || "").toLowerCase(); return allFoods().find(i => i.name.toLowerCase() === s) || null; }
+  function refreshCatalogueRefs() {
+    const map = new Map();
+    allFoods().forEach(i => map.set(i.name.toLowerCase(), refOf(i)));
+    let changed = false;
+    state.logs.forEach(l => {
+      const fresh = map.get(String(l.name).toLowerCase());
+      if (!fresh) return;
+      const r = l.ref || {};
+      if (r.base_qty !== fresh.base_qty || r.base_unit !== fresh.base_unit || r.kcal !== fresh.kcal || r.protein_g !== fresh.protein_g || r.carbs_g !== fresh.carbs_g || r.fat_g !== fresh.fat_g || r.fiber_g !== fresh.fiber_g) {
+        l.ref = { ...fresh };
+        changed = true;
+      }
+    });
+    return changed;
+  }
+  if (refreshCatalogueRefs()) save(true);
 
   // ====================================================================
   // Logs
@@ -1428,7 +1444,10 @@
       removed = removeLogs(ids);
     }
     const base = Date.now();
-    const added = entries.map((e, i) => ({ id: uid(), date: toDate, meal: mealFn(e.meal), name: e.name, ref: { ...e.ref }, qty: e.qty, unit: e.unit, srv: null, dirty: false, t: base + i }));
+    const added = entries.map((e, i) => {
+      const it = foodByName(e.name);
+      return { id: uid(), date: toDate, meal: mealFn(e.meal), name: e.name, ref: it ? refOf(it) : { ...e.ref }, qty: e.qty, unit: e.unit, srv: null, dirty: false, t: base + i };
+    });
     state.logs.push(...added);
     save();
     return { added, removed };
@@ -2331,6 +2350,7 @@
         const remote = d.stateJson ? JSON.parse(d.stateJson) : (d.state || null);
         if (remote) {
           state = mergeStates(state, remote);
+          refreshCatalogueRefs();
           save(true);
           if (JSON.stringify(state) !== (d.stateJson || "")) await pushCloud(true);
           else { FB.status = "synced"; FB.lastSync = Date.now(); }
