@@ -126,6 +126,12 @@
   .repeat { margin-top: 12px; width: 100%; display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 16px; background: var(--fc-chip); text-align: left; }
   .repeat .row-main { font-size: 14px; }
   .repeat-ic { width: 32px; height: 32px; border-radius: 50%; background: var(--fc-card); display: flex; align-items: center; justify-content: center; color: var(--fc-primary); flex-shrink: 0; }
+  .freq-bar { margin-top: 10px; }
+  .freq-label { font-size: 12px; color: var(--fc-muted); margin-bottom: 6px; }
+  .freq-chip { height: 32px; padding: 0 11px 0 8px; border-radius: 16px; background: var(--fc-chip); font-size: 13px; color: var(--fc-fg); display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; transition: background .12s; }
+  .freq-chip .ic { color: var(--fc-primary); width: 15px; height: 15px; }
+  .freq-chip .fq { color: var(--fc-muted); font-size: 12px; }
+  .freq-chip:active { background: var(--fc-tonal); color: var(--fc-on-tonal); }
   .snack-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .text-btn { color: var(--fc-primary); font-weight: 500; font-size: 14px; padding: 8px 10px; border-radius: 16px; display: inline-flex; align-items: center; gap: 6px; }
   .text-btn:active { background: var(--fc-chip); }
@@ -643,22 +649,25 @@
     const perName = {};
     return arr.filter(gr => { const n = gr.name.toLowerCase(); perName[n] = (perName[n] || 0) + 1; return perName[n] <= 2; });
   }
-  function preferredQty(item) {
+  function preferredQty(item, meal) {
     const n = item.name.toLowerCase();
-    const pin = state.pins.find(p => String(p.name).toLowerCase() === n);
+    const ml = meal ? normMeal(meal) : "";
+    const pin = (ml && state.pins.find(p => String(p.name).toLowerCase() === n && p.meal === ml)) || state.pins.find(p => String(p.name).toLowerCase() === n);
     if (pin) return { qty: Number(pin.qty), unit: normUnit(pin.unit), source: "pinned" };
-    const counts = new Map();
-    state.logs.forEach(l => {
-      if (l.name.toLowerCase() !== n) return;
-      const key = Number(l.qty).toFixed(2) + "|" + normUnit(l.unit);
-      const c = counts.get(key) || { qty: Number(l.qty), unit: normUnit(l.unit), count: 0, last: "" };
-      c.count++; if (l.date > c.last) c.last = l.date;
-      counts.set(key, c);
-    });
-    if (counts.size) {
-      const best = Array.from(counts.values()).sort((a, b) => b.count - a.count || (b.last > a.last ? 1 : -1))[0];
-      return { qty: best.qty, unit: best.unit, source: "usual" };
-    }
+    const countIn = list => {
+      const counts = new Map();
+      list.forEach(l => {
+        if (l.name.toLowerCase() !== n) return;
+        const key = Number(l.qty).toFixed(2) + "|" + normUnit(l.unit);
+        const c = counts.get(key) || { qty: Number(l.qty), unit: normUnit(l.unit), count: 0, last: "" };
+        c.count++; if (l.date > c.last) c.last = l.date;
+        counts.set(key, c);
+      });
+      if (!counts.size) return null;
+      return Array.from(counts.values()).sort((a, b) => b.count - a.count || (b.last > a.last ? 1 : -1))[0];
+    };
+    const best = (ml && countIn(state.logs.filter(l => l.meal === ml))) || countIn(state.logs);
+    if (best) return { qty: best.qty, unit: best.unit, source: "usual" };
     return { qty: Number(item.base_qty), unit: normUnit(item.base_unit), source: "catalogue" };
   }
   function itemPresetQtys(name, ref) {
@@ -670,19 +679,72 @@
     push(Number(ref.base_qty), ref.base_unit, "");
     return out.slice(0, 4);
   }
-  function setPin(name, qty, unit, on) {
+  function setPin(name, qty, unit, on, meal) {
     const n = String(name).toLowerCase();
+    const ml = meal ? normMeal(meal) : "";
     if (on) {
-      state.pins = state.pins.filter(p => String(p.name).toLowerCase() !== n);
-      state.pins.push({ name, qty: Number(qty), unit: normUnit(unit) });
+      state.pins = state.pins.filter(p => !(String(p.name).toLowerCase() === n && (p.meal || "") === ml));
+      state.pins.push({ name, qty: Number(qty), unit: normUnit(unit), meal: ml });
       state.hidden = state.hidden.filter(h => h !== pKey(name, qty, unit));
     } else {
-      state.pins = state.pins.filter(p => !(String(p.name).toLowerCase() === n && Math.abs(Number(p.qty) - Number(qty)) < 1e-6));
+      state.pins = state.pins.filter(p => !(String(p.name).toLowerCase() === n && (!ml || !p.meal || p.meal === ml) && (qty == null || Math.abs(Number(p.qty) - Number(qty)) < 1e-6)));
     }
     save();
   }
-  function isPinned(name, qty, unit) {
-    return state.pins.some(p => String(p.name).toLowerCase() === String(name).toLowerCase() && Math.abs(Number(p.qty) - Number(qty)) < 1e-6 && normUnit(p.unit) === normUnit(unit));
+  function isPinned(name, qty, unit, meal) {
+    const n = String(name).toLowerCase();
+    const ml = meal ? normMeal(meal) : "";
+    return state.pins.some(p => String(p.name).toLowerCase() === n && (!ml || !p.meal || p.meal === ml) && Math.abs(Number(p.qty) - Number(qty)) < 1e-6 && normUnit(p.unit) === normUnit(unit));
+  }
+  function mealFrequent(meal, date) {
+    const ml = normMeal(meal);
+    const today = todayIso();
+    const already = new Set((date ? mealLogs(date, ml) : []).map(l => l.name.toLowerCase()));
+    const hidden = new Set(state.hidden);
+    const byFood = new Map();
+    state.logs.forEach(l => {
+      if (l.meal !== ml) return;
+      const nl = l.name.toLowerCase();
+      if (already.has(nl)) return;
+      let g0 = byFood.get(nl);
+      if (!g0) { g0 = { name: l.name, ref: l.ref, count: 0, last: "", pinned: false, portions: new Map() }; byFood.set(nl, g0); }
+      g0.count++;
+      if (l.date > g0.last) { g0.last = l.date; g0.ref = l.ref; }
+      const pk = Number(l.qty).toFixed(2) + "|" + normUnit(l.unit);
+      const pv = g0.portions.get(pk) || { qty: Number(l.qty), unit: normUnit(l.unit), count: 0, last: "" };
+      pv.count++; if (l.date > pv.last) pv.last = l.date;
+      g0.portions.set(pk, pv);
+    });
+    state.pins.forEach(p => {
+      if (p.meal !== ml) return;
+      const nl = String(p.name).toLowerCase();
+      if (already.has(nl)) return;
+      const item = foodByName(p.name);
+      let g0 = byFood.get(nl);
+      if (!g0) {
+        if (!item) return;
+        g0 = { name: item.name, ref: refOf(item), count: 0, last: "", pinned: true, portions: new Map() };
+        byFood.set(nl, g0);
+      }
+      g0.pinned = true;
+      g0.pinQty = Number(p.qty);
+      g0.pinUnit = normUnit(p.unit);
+    });
+    const out = [];
+    byFood.forEach(g0 => {
+      let qty = g0.pinQty, unit = g0.pinUnit;
+      if (!(qty > 0)) {
+        const best = Array.from(g0.portions.values()).sort((a, b) => b.count - a.count || (b.last > a.last ? 1 : -1))[0];
+        if (!best) return;
+        qty = best.qty; unit = best.unit;
+      }
+      const key = pKey(g0.name, qty, unit);
+      if (!g0.pinned && hidden.has(key)) return;
+      const days = g0.last ? Math.max(0, Math.round((parseIso(today) - parseIso(g0.last)) / 86400000)) : 99;
+      const score = (g0.pinned ? 100 : 0) + g0.count * 3 + (days <= 7 ? 3 : days <= 21 ? 1 : 0);
+      out.push({ key, name: g0.name, qty, unit, ref: g0.ref, count: g0.count, pinned: g0.pinned, score });
+    });
+    return out.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
   }
 
   // ====================================================================
@@ -962,27 +1024,41 @@
       '<div class="row-main"><div class="row-name">' + esc(l.name) + '</div><div class="row-sub">' + esc(qtyLabel(l.qty, l.unit)) + '</div></div>' +
       '<div class="row-end"><div>' + k(m.kcal) + ' <span class="row-sub">kcal</span></div><div class="row-sub">' + g(m.p) + 'g P</div></div></button></div>';
   }
+  function freqStripHTML(meal, freq, hasItems) {
+    if (!freq.length) return "";
+    return '<div class="freq-bar" data-freq-meal="' + meal + '">' +
+      (hasItems ? '' : '<div class="freq-label">Quick add</div>') +
+      '<div class="chips">' + freq.slice(0, 6).map(gr =>
+        '<button type="button" class="freq-chip" data-act="quick-add" data-name="' + esc(gr.name) + '" data-qty="' + gr.qty + '" data-unit="' + esc(gr.unit) + '" data-meal="' + meal + '">' +
+        I.plus + '<span>' + esc(shortName(gr.name)) + '</span><span class="fq">' + esc(qtyLabel(gr.qty, gr.unit)) + '</span></button>'
+      ).join("") + '</div></div>';
+  }
   function mealCardHTML(meal) {
     const items = mealLogs(activeDate, meal);
     const s = sum(items);
     const last = items.length ? null : lastMealBefore(activeDate, meal);
-    if (meal === "Snack" && !items.length) {
+    const freq = mealFrequent(meal, activeDate);
+    if (meal === "Snack" && !items.length && !freq.length) {
       return '<div class="card snack-card" data-meal-card="Snack"><div><div class="meal-name">Snacks</div>' +
         (last ? '<button type="button" class="text-btn" style="padding-left:0" data-act="repeat-meal" data-meal="Snack" data-from="' + last.date + '">' + I.repeat + 'Same as ' + esc(shortDay(last.date)) + '</button>' : '<div class="meal-meta">Optional</div>') +
         '</div><button type="button" class="add-btn" data-act="add" data-meal="Snack">' + I.plus + 'Add</button></div>';
     }
     let html = '<div class="card" data-meal-card="' + meal + '"><div class="meal-h"><div><div class="meal-name">' + MEAL_LABEL[meal] + '</div>' +
-      '<div class="meal-meta">' + (items.length ? k(s.kcal) + ' kcal · ' + g(s.p) + 'g protein' : 'Nothing logged') + '</div></div>' +
+      '<div class="meal-meta">' + (items.length ? k(s.kcal) + ' kcal · ' + g(s.p) + 'g protein' : (meal === "Snack" ? 'Optional' : 'Nothing logged')) + '</div></div>' +
       '<button type="button" class="add-btn" data-act="add" data-meal="' + meal + '">' + I.plus + 'Add</button></div>';
     if (items.length) {
       html += '<div class="rows">' + items.map(logRowHTML).join("") + '</div>' +
+        freqStripHTML(meal, freq, true) +
         '<div class="meal-foot"><button type="button" class="text-btn" data-act="copy-meal" data-meal="' + meal + '" data-date="' + activeDate + '">' + I.copy + 'Copy to…</button></div>';
-    } else if (last) {
-      const ls = sum(last.entries);
-      html += '<button type="button" class="repeat" data-act="repeat-meal" data-meal="' + meal + '" data-from="' + last.date + '">' +
-        '<span class="repeat-ic">' + I.repeat + '</span><span class="row-main"><span class="row-name" style="display:block">Same as ' + esc(shortDay(last.date)) + '</span>' +
-        '<span class="row-sub" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(last.entries.map(e => shortName(e.name)).join(", ")) + '</span></span>' +
-        '<span class="row-sub">' + k(ls.kcal) + ' kcal</span></button>';
+    } else {
+      if (last) {
+        const ls = sum(last.entries);
+        html += '<button type="button" class="repeat" data-act="repeat-meal" data-meal="' + meal + '" data-from="' + last.date + '">' +
+          '<span class="repeat-ic">' + I.repeat + '</span><span class="row-main"><span class="row-name" style="display:block">Same as ' + esc(shortDay(last.date)) + '</span>' +
+          '<span class="row-sub" style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(last.entries.map(e => shortName(e.name)).join(", ")) + '</span></span>' +
+          '<span class="row-sub">' + k(ls.kcal) + ' kcal</span></button>';
+      }
+      html += freqStripHTML(meal, freq, false);
     }
     return html + '</div>';
   }
@@ -1176,6 +1252,11 @@
     const q = AS.query.trim();
     let html = "";
     if (!q) {
+      const mf = mealFrequent(AS.meal, AS.date).slice(0, 8);
+      const mfNames = new Set(mf.map(gr => gr.name.toLowerCase()));
+      if (mf.length) {
+        html += '<div class="sec-label" id="usualMealSec">Usual for ' + MEAL_LABEL[AS.meal] + '</div>' + mf.map(gr => portionRowHTML(gr, false)).join("");
+      }
       const seenToday = new Set();
       const todays = dayLogs(AS.date).filter(l => l.meal !== AS.meal).sort((a, b) => (a.t || 0) - (b.t || 0)).filter(l => {
         const key = pKey(l.name, l.qty, l.unit); if (seenToday.has(key)) return false; seenToday.add(key); return true;
@@ -1187,12 +1268,12 @@
             '<button type="button" class="plus" data-act="quick-add" data-name="' + esc(l.name) + '" data-qty="' + l.qty + '" data-unit="' + esc(l.unit) + '" aria-label="Add ' + esc(l.name) + ' again">' + I.plus + '</button></div>';
         }).join("");
       }
-      const ps = learnedPortions(AS.meal).slice(0, 14);
+      const ps = learnedPortions(AS.meal).filter(gr => !mfNames.has(gr.name.toLowerCase())).slice(0, 12);
       if (ps.length) {
-        html += '<div class="sec-label">My portions</div>' + ps.map(gr => portionRowHTML(gr, false)).join("");
-      } else {
+        html += '<div class="sec-label">' + (mf.length ? 'Other portions' : 'My portions') + '</div>' + ps.map(gr => portionRowHTML(gr, false)).join("");
+      } else if (!mf.length) {
         const st = STAPLES.map(n => findFood(n)).filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).slice(0, 8);
-        html += '<div class="note">Foods you log get remembered with <b>your</b> portion (e.g. rice 75 g) and show up here for 1-tap adding.</div>';
+        html += '<div class="note">Foods you log get remembered per meal with <b>your</b> portion (e.g. rice 75 g for Lunch) for 1-tap adding.</div>';
         if (st.length) html += '<div class="sec-label">Popular</div>' + st.map(i => foodRowHTML(i)).join("");
       }
     } else if (looksLikeFreeText(q)) {
@@ -1252,10 +1333,11 @@
     } else {
       const item = foodByName(opts.name);
       if (!item) return;
-      const pq = preferredQty(item);
-      ED = { mode: "add", name: item.name, ref: refOf(item), qty: opts.qty != null ? Number(opts.qty) : pq.qty, unit: opts.unit ? normUnit(opts.unit) : pq.unit, meal: normMeal(opts.meal || defaultMeal()), date: opts.date || activeDate };
+      const meal = normMeal(opts.meal || defaultMeal());
+      const pq = preferredQty(item, meal);
+      ED = { mode: "add", name: item.name, ref: refOf(item), qty: opts.qty != null ? Number(opts.qty) : pq.qty, unit: opts.unit ? normUnit(opts.unit) : pq.unit, meal, date: opts.date || activeDate };
     }
-    ED.pinned = isPinned(ED.name, ED.qty, ED.unit);
+    ED.pinned = isPinned(ED.name, ED.qty, ED.unit, ED.meal);
     ED.origQty = ED.qty;
     const r = ED.ref;
     const html = sheetHead(esc(ED.name), "editor") +
@@ -1267,7 +1349,7 @@
       '<button type="button" class="step" data-act="ed-step" data-dir="1" aria-label="More">+</button></div>' +
       '<div class="chips center" id="edChips"></div><div class="macros" id="edMacros"></div><div class="dayline" id="edDay"></div>' +
       (ED.mode === "edit" ? '<div class="sec-label" style="margin-top:16px">Also ate this in</div><div class="chips" id="edCopy"></div>' : '') +
-      '<label class="switch-row"><span>Remember as my usual portion</span><input type="checkbox" id="edPin"' + (ED.pinned ? " checked" : "") + '></label>' +
+      '<label class="switch-row"><span id="edPinLabel">Pin to ' + MEAL_LABEL[ED.meal] + ' quick-add</span><input type="checkbox" id="edPin"' + (ED.pinned ? " checked" : "") + '></label>' +
       '</div><div class="sheet-foot">' +
       (ED.mode === "edit" ? '<button type="button" class="btn btn-danger sm" data-act="ed-delete">' + I.trash + 'Remove</button>' : '') +
       '<div class="grow"></div><button type="button" class="btn btn-primary" data-act="ed-save" id="edSave"></button></div>';
@@ -1298,6 +1380,8 @@
     const dk = o.kcal + m.kcal, dp = o.p + m.p;
     $("#edDay").innerHTML = 'Day after this: <span class="' + (dk > t.kcal ? "over" : "") + '">' + k(dk) + ' / ' + k(t.kcal) + ' kcal</span> · ' + g(dp) + ' / ' + g(t.protein) + ' g protein';
     $("#edSave").textContent = ED.mode === "edit" ? "Save" : "Add to " + MEAL_LABEL[ED.meal];
+    const pl = $("#edPinLabel");
+    if (pl) pl.textContent = "Pin to " + MEAL_LABEL[ED.meal] + " quick-add";
     const cp = $("#edCopy");
     if (cp) cp.innerHTML = MEALS.filter(mm => mm !== ED.meal).map(mm => '<button type="button" class="chip" data-act="ed-copy" data-meal="' + mm + '">' + I.copy + MEAL_LABEL[mm] + '</button>').join("");
   }
@@ -1307,8 +1391,8 @@
     if (!(qty > 0)) { snack("Enter an amount above 0"); return; }
     const pinEl = $("#edPin");
     const wantPin = pinEl ? pinEl.checked : false;
-    if (wantPin) setPin(ED.name, qty, ED.unit, true);
-    else if (ED.pinned) setPin(ED.name, ED.origQty, ED.unit, false);
+    if (wantPin) setPin(ED.name, qty, ED.unit, true, ED.meal);
+    else if (ED.pinned) setPin(ED.name, ED.origQty, ED.unit, false, ED.meal);
     if (ED.mode === "edit") {
       const l = state.logs.find(x => x.id === ED.id);
       if (l) {
@@ -2174,8 +2258,8 @@
     older.foods.forEach(f => foodMap.set(String(f.name).toLowerCase(), f));
     newer.foods.forEach(f => foodMap.set(String(f.name).toLowerCase(), f));
     const pinMap = new Map();
-    older.pins.forEach(p => pinMap.set(String(p.name).toLowerCase(), p));
-    newer.pins.forEach(p => pinMap.set(String(p.name).toLowerCase(), p));
+    older.pins.forEach(p => pinMap.set(String(p.name).toLowerCase() + "|" + (p.meal || ""), p));
+    newer.pins.forEach(p => pinMap.set(String(p.name).toLowerCase() + "|" + (p.meal || ""), p));
     const hidden = Array.from(new Set([...(older.hidden || []), ...(newer.hidden || [])]));
     const delSrv = Array.from(new Set([...(older.delSrv || []), ...(newer.delSrv || [])]));
     const settings = (older.settings || newer.settings) ? { ...(older.settings || {}), ...(newer.settings || {}) } : null;
@@ -2755,7 +2839,7 @@
     lastMealBefore, setPin, mergeImport, syncMessage, unsyncedSummary, render, openAdd, openEditor, refOf, foodByName,
     setActiveDate: d => { activeDate = d; render(); }, get activeDate() { return activeDate; }, PERSONAL,
     openLookup, lookupOnline, lookupAccept, setKeys, get KEYS() { return KEYS; }, get LK() { return LK; }, openCoach, coachSend, get CO() { return CO; }, backupPayload, parseCoachReply,
-    FB, openAuthSheet, mergeStates, parseFbConfigText, initCloud, pullAndMergeCloud, pushCloud, authSignOut
+    FB, openAuthSheet, mergeStates, parseFbConfigText, initCloud, pullAndMergeCloud, pushCloud, authSignOut, mealFrequent
   };
 })();
 </script>
