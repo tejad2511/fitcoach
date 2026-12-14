@@ -159,6 +159,31 @@
   .pin-badge { display: inline-block; font-size: 11px; font-weight: 500; color: var(--fc-primary); margin-left: 6px; vertical-align: 1px; }
   .qty-in { width: 64px; height: 36px; border-radius: 10px; border: 1px solid var(--fc-border); background: transparent; text-align: center; font-size: 16px; }
   .unmatched .row-name { color: var(--fc-err); }
+  .spark-txt { background: var(--fc-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .spinner { display: inline-block; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid color-mix(in srgb, var(--fc-primary) 25%, transparent); border-top-color: var(--fc-primary); animation: fcspin .8s linear infinite; vertical-align: -4px; margin-right: 6px; }
+  @keyframes fcspin { to { transform: rotate(360deg); } }
+  .cand { display: flex; width: 100%; text-align: left; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 16px; border: 1px solid var(--fc-line); margin-bottom: 8px; }
+  .cand[aria-checked="true"] { border: 2px solid var(--fc-primary); padding: 9px 11px; background: color-mix(in srgb, var(--fc-tonal) 30%, transparent); }
+  .radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--fc-border); flex-shrink: 0; margin-top: 2px; }
+  .cand[aria-checked="true"] .radio { border: 6px solid var(--fc-primary); }
+  .src { font-size: 12px; color: var(--fc-muted); }
+  .src a { color: var(--fc-primary); text-decoration: none; }
+  .badge-ai { font-size: 11px; font-weight: 500; padding: 1px 6px; border-radius: 6px; background: var(--fc-tonal); color: var(--fc-on-tonal); margin-right: 4px; }
+  .mini-field { display: block; }
+  .mini-field span { font-size: 12px; color: var(--fc-muted); display: block; margin-bottom: 2px; }
+  .mini-field input, .mini-field select { width: 100%; height: 40px; border-radius: 10px; border: 1px solid var(--fc-border); background: transparent; padding: 0 10px; outline: none; }
+  .mini-field input:focus { border-color: var(--fc-primary); }
+  .eat-row { display: flex; gap: 8px; align-items: flex-end; margin-top: 10px; }
+  .co-msg { max-width: 88%; padding: 10px 14px; border-radius: 18px; margin: 8px 0; font-size: 15px; line-height: 1.45; word-wrap: break-word; }
+  .co-msg.user { margin-left: auto; background: var(--fc-tonal); color: var(--fc-on-tonal); border-bottom-right-radius: 6px; }
+  .co-msg.ai { background: var(--fc-chip); border-bottom-left-radius: 6px; }
+  .co-msg ul { margin: 4px 0; padding-left: 18px; }
+  .co-msg .chips { margin-top: 8px; flex-wrap: wrap; }
+  .co-input { display: flex; gap: 8px; align-items: center; height: 48px; border-radius: 24px; background: var(--fc-chip); padding: 0 4px 0 16px; }
+  .co-input input { flex: 1; border: 0; background: transparent; outline: none; min-width: 0; height: 100%; }
+  .co-send { background: var(--fc-primary); color: var(--fc-on-primary); }
+  .co-send:hover, .co-send:active { background: var(--fc-primary); color: var(--fc-on-primary); opacity: .9; }
+  .coach-btn { color: var(--fc-primary); }
   .empty { text-align: center; color: var(--fc-muted); font-size: 14px; padding: 18px 8px; }
 
   /* Bottom nav */
@@ -305,7 +330,9 @@
     foods: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
     gym: '<svg class="ic" viewBox="0 0 24 24"><path d="M6.5 6.5v11M17.5 6.5v11M3 9v6M21 9v6M6.5 12h11"/></svg>',
     spark: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>',
-    trash: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>'
+    trash: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+    send: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    coach: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>'
   };
 
   // ====================================================================
@@ -759,7 +786,7 @@
     return String(text || "").split(/[,;\n+]+|\s+\band\b\s+/i).map(s => s.trim()).filter(Boolean).map(clause => {
       const p = parseSpec(clause);
       const item = findFood(p.query, p.unit);
-      if (!item) return { raw: clause, query: p.query || clause, item: null, qty: p.qty ?? 100, unit: p.unit ? normUnit(p.unit) : "g" };
+      if (!item) return { raw: clause, query: p.query || clause, item: null, qty: p.qty ?? 0, unit: p.unit ? normUnit(p.unit) : "" };
       let qty, unit;
       if (p.qty != null) { qty = p.qty; unit = p.unit ? normUnit(p.unit) : normUnit(item.base_unit); if (unit === "kg") { qty *= 1000; unit = "g"; } }
       else { const pq = preferredQty(item); qty = pq.qty; unit = pq.unit; }
@@ -842,12 +869,16 @@
         '<label class="date-btn">' + esc(niceDate(activeDate)) + '<input class="date-input" type="date" id="datePicker" value="' + activeDate + '" aria-label="Pick a date"></label>' +
         '<button type="button" class="icon-btn" data-act="next-day" aria-label="Next day">' + I.fwd + '</button>' +
         (isToday ? "" : '<button type="button" class="today-pill" data-act="go-today">Today</button>') +
-        '</div>' +
-        '<button type="button" class="icon-btn" data-act="open-settings" aria-label="Settings">' + I.gear + '</button>';
+        '</div>' + topActions();
     } else {
       const titles = { history: "History", foods: "Foods", gym: "Gym" };
-      tb.innerHTML = '<div class="tb-title">' + titles[view] + '</div><button type="button" class="icon-btn" data-act="open-settings" aria-label="Settings">' + I.gear + '</button>';
+      tb.innerHTML = '<div class="tb-title">' + titles[view] + '</div>' + topActions();
     }
+  }
+  function topActions() {
+    return '<div style="display:flex">' +
+      '<button type="button" class="icon-btn coach-btn" data-act="open-coach" aria-label="AI coach" id="coachBtn">' + I.coach + '</button>' +
+      '<button type="button" class="icon-btn" data-act="open-settings" aria-label="Settings">' + I.gear + '</button></div>';
   }
   function renderNav() {
     const tabs = [["today", "Today", I.today], ["history", "History", I.history], ["foods", "Foods", I.foods]];
@@ -1033,7 +1064,8 @@
       else if (foodsFilter === "snacks") items = items.filter(i => /snack|nuts|treat|sauce/i.test(i.category || ""));
       else if (foodsFilter === "custom") items = items.filter(i => i._custom);
       html = items.length ? items.map(i => foodRowHTML(i)).join("") : '<div class="empty">' + (q ? 'No match for “' + esc(foodsQuery) + '”.' : 'Nothing here yet.') + '</div>';
-      if (q) html += '<div class="prow"><button type="button" class="prow-main text-btn" data-act="food-new" data-name="' + esc(foodsQuery) + '">' + I.plus + 'Create “' + esc(foodsQuery) + '”</button></div>';
+      if (q) html += '<div class="prow"><button type="button" class="prow-main text-btn" data-act="lookup" data-q="' + esc(foodsQuery.trim()) + '">' + I.spark + 'Look up “' + esc(foodsQuery.trim()) + '” online</button></div>' +
+        '<div class="prow"><button type="button" class="prow-main text-btn" style="color:var(--fc-muted)" data-act="food-new" data-name="' + esc(foodsQuery) + '">' + I.plus + 'Enter nutrition manually</button></div>';
     }
     $("#foodList").innerHTML = html;
     $("#foodChips").innerHTML = FOOD_FILTERS.map(f => '<button type="button" class="chip" data-act="food-filter" data-f="' + f[0] + '" aria-pressed="' + (foodsFilter === f[0]) + '">' + f[1] + '</button>').join("");
@@ -1117,6 +1149,17 @@
     const q = AS.query.trim();
     let html = "";
     if (!q) {
+      const seenToday = new Set();
+      const todays = dayLogs(AS.date).filter(l => l.meal !== AS.meal).sort((a, b) => (a.t || 0) - (b.t || 0)).filter(l => {
+        const key = pKey(l.name, l.qty, l.unit); if (seenToday.has(key)) return false; seenToday.add(key); return true;
+      });
+      if (todays.length) {
+        html += '<div class="sec-label" id="eatenTodaySec">Already eaten ' + (AS.date === todayIso() ? "today" : "this day") + '</div>' + todays.map(l => {
+          const m = calc(l.ref, l.qty, l.unit);
+          return '<div class="prow"><div class="prow-main"><div class="row-name">' + esc(l.name) + '</div><div class="row-sub">' + esc(qtyLabel(l.qty, l.unit)) + ' · ' + k(m.kcal) + ' kcal · ' + g(m.p) + 'g P · in ' + MEAL_LABEL[l.meal] + '</div></div>' +
+            '<button type="button" class="plus" data-act="quick-add" data-name="' + esc(l.name) + '" data-qty="' + l.qty + '" data-unit="' + esc(l.unit) + '" aria-label="Add ' + esc(l.name) + ' again">' + I.plus + '</button></div>';
+        }).join("");
+      }
       const ps = learnedPortions(AS.meal).slice(0, 14);
       if (ps.length) {
         html += '<div class="sec-label">My portions</div>' + ps.map(gr => portionRowHTML(gr, false)).join("");
@@ -1132,7 +1175,7 @@
       html += AS.parsed.map((p, i) => {
         if (!p.item) {
           return '<div class="prow unmatched"><div class="prow-main"><div class="row-name">“' + esc(p.query) + '”</div><div class="row-sub">Not in your foods yet</div></div>' +
-            '<button type="button" class="btn btn-outline sm" data-act="food-new" data-name="' + esc(p.query) + '" data-qty="' + p.qty + '" data-unit="' + esc(p.unit) + '">Create</button></div>';
+            '<button type="button" class="btn btn-tonal sm" data-act="lookup" data-q="' + esc(p.query) + '" data-qty="' + (p.qty || "") + '" data-unit="' + esc(p.unit || "") + '" data-raw="' + esc(p.raw) + '">' + I.spark + 'Look up</button></div>';
         }
         const m = calc(refOf(p.item), p.qty, p.unit);
         return '<div class="prow"><div class="prow-main"><div class="row-name">' + esc(p.item.name) + '</div><div class="row-sub" data-parsed-sub="' + i + '">' + k(m.kcal) + ' kcal · ' + g(m.p) + 'g P · ' + g(m.c) + 'g C · ' + g(m.f) + 'g F</div></div>' +
@@ -1152,8 +1195,9 @@
         const fz = findFood(q);
         if (fz) items.push(fz);
       }
-      html += items.length ? items.map(i => foodRowHTML(i)).join("") : '<div class="empty">No food called “' + esc(q) + '”.</div>';
-      html += '<div class="prow"><button type="button" class="prow-main text-btn" data-act="food-new" data-name="' + esc(q) + '">' + I.plus + 'Create “' + esc(q) + '”</button></div>';
+      const lookupRow = '<div class="prow"><button type="button" class="prow-main text-btn" data-act="lookup" data-q="' + esc(q) + '" id="lookupRow">' + I.spark + '<span>' + (items.length ? 'Not listed? Look up “' + esc(q) + '” online' : 'Look up “' + esc(q) + '” online') + '</span></button></div>';
+      html += items.length ? items.map(i => foodRowHTML(i)).join("") + lookupRow : '<div class="empty">“' + esc(q) + '” isn’t in your foods yet.</div>' + lookupRow;
+      html += '<div class="prow"><button type="button" class="prow-main text-btn" style="color:var(--fc-muted)" data-act="food-new" data-name="' + esc(q) + '">' + I.plus + 'Enter nutrition manually</button></div>';
     }
     box.innerHTML = html;
     renderAddFoot();
@@ -1195,6 +1239,7 @@
       '<input id="edQty" inputmode="decimal" value="' + q1(ED.qty) + '" aria-label="Amount"><span class="unit">' + esc(unitLabel(ED.unit)) + '</span>' +
       '<button type="button" class="step" data-act="ed-step" data-dir="1" aria-label="More">+</button></div>' +
       '<div class="chips center" id="edChips"></div><div class="macros" id="edMacros"></div><div class="dayline" id="edDay"></div>' +
+      (ED.mode === "edit" ? '<div class="sec-label" style="margin-top:16px">Also ate this in</div><div class="chips" id="edCopy"></div>' : '') +
       '<label class="switch-row"><span>Remember as my usual portion</span><input type="checkbox" id="edPin"' + (ED.pinned ? " checked" : "") + '></label>' +
       '</div><div class="sheet-foot">' +
       (ED.mode === "edit" ? '<button type="button" class="btn btn-danger sm" data-act="ed-delete">' + I.trash + 'Remove</button>' : '') +
@@ -1226,6 +1271,8 @@
     const dk = o.kcal + m.kcal, dp = o.p + m.p;
     $("#edDay").innerHTML = 'Day after this: <span class="' + (dk > t.kcal ? "over" : "") + '">' + k(dk) + ' / ' + k(t.kcal) + ' kcal</span> · ' + g(dp) + ' / ' + g(t.protein) + ' g protein';
     $("#edSave").textContent = ED.mode === "edit" ? "Save" : "Add to " + MEAL_LABEL[ED.meal];
+    const cp = $("#edCopy");
+    if (cp) cp.innerHTML = MEALS.filter(mm => mm !== ED.meal).map(mm => '<button type="button" class="chip" data-act="ed-copy" data-meal="' + mm + '">' + I.copy + MEAL_LABEL[mm] + '</button>').join("");
   }
   function editorSave() {
     if (!ED) return;
@@ -1375,11 +1422,14 @@
     const srvW = new Set((PERSONAL ? (DATA.workout_logs || []) : []).map(w => w.log_date + "|" + String(w.exercise).toLowerCase()));
     const work = [];
     Object.keys(state.gym.done || {}).forEach(d => Object.keys(state.gym.done[d] || {}).forEach(ex => { if (state.gym.done[d][ex] && !srvW.has(d + "|" + ex.toLowerCase())) work.push({ d, ex }); }));
-    return { add, upd, del, work, count: add.length + upd.length + del.length + work.length };
+    const srvNames = new Set((PERSONAL ? (DATA.catalogue || []) : []).map(c => c.name.toLowerCase()));
+    const foods = PERSONAL ? state.foods.filter(f => !srvNames.has(String(f.name).toLowerCase())) : [];
+    return { add, upd, del, work, foods, count: add.length + upd.length + del.length + work.length + foods.length };
   }
   function syncMessage() {
     const u = unsyncedSummary();
     const lines = ["Save these FitCoach app changes to my SQLite log (raw weights):"];
+    u.foods.forEach(f => lines.push("• Add catalogue item (I approved these numbers): " + f.name + " — per " + q1(f.base_qty) + " " + f.base_unit + ": " + q1(f.kcal) + " kcal, P " + q1(f.protein_g) + "g, C " + q1(f.carbs_g) + "g, Fib " + q1(f.fiber_g) + "g, F " + q1(f.fat_g) + "g, " + (Number(f.is_veg) === 0 ? "Non-Veg" : "Veg") + (f.source ? " (source: " + f.source + ")" : "")));
     const byKey = {};
     u.add.forEach(l => { const key = l.date + " " + l.meal; (byKey[key] = byKey[key] || []).push(l.name + " " + q1(l.qty) + unitLabel(l.unit)); });
     Object.keys(byKey).sort().forEach(key => lines.push("• Log " + key + ": " + byKey[key].join(", ")));
@@ -1424,6 +1474,13 @@
           '<button type="button" class="set-row" data-act="sync-chat"><div class="row-main">Save to FitCoach chat<div class="row-sub">' + (u.count ? u.count + ' change' + (u.count === 1 ? '' : 's') + ' only on this device — copy &amp; paste into chat' : 'Everything is saved') + '</div></div>' + I.copy + '</button>' +
           (scan ? '<div class="set-row" style="cursor:default"><div class="row-main">Latest InBody · ' + esc(niceDate(scan.scan_date, false)) + '<div class="row-sub">' + q1(scan.weight_kg) + ' kg · Muscle ' + q1(scan.smm_kg) + ' kg · Body fat ' + q1(scan.pbf_pct) + '% · Visceral ' + esc(scan.visceral_fat_level) + '</div></div></div>' : '')
           : '') +
+        '<div class="set-sec" id="aiSettings">AI coach</div>' +
+        '<div class="note" style="margin-top:0">Food lookups use <b>USDA</b> &amp; <b>Open Food Facts</b> for free. Add a free <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--fc-primary)">Gemini API key ↗</a> so the coach can also search Google and chat. Keys stay on this device and are never put in backups.</div>' +
+        '<label class="field"><span>Gemini API key</span><input id="stGem" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste key from AI Studio" value="' + esc(KEYS.gemini || "") + '"></label>' +
+        '<details><summary class="text-btn" style="padding-left:0">Advanced</summary>' +
+        '<label class="field" style="margin-top:8px"><span>USDA FoodData Central key (optional, raises lookup limit)</span><input id="stUsda" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(KEYS.usda || "") + '"></label>' +
+        '<label class="field"><span>Gemini model (optional)</span><input id="stModel" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gemini-flash-latest" value="' + esc(KEYS.model || "") + '"></label></details>' +
+        '<button type="button" class="btn btn-tonal sm" data-act="keys-save" style="margin-top:4px">Save AI settings</button>' +
         '<div class="set-sec">Your data</div>' +
         '<button type="button" class="set-row" data-act="export"><div class="row-main">Export backup<div class="row-sub">Download a file with all your logs &amp; foods</div></div></button>' +
         '<label class="set-row"><div class="row-main">Restore backup<div class="row-sub">Pick a FitCoach backup file</div></div><input type="file" id="importFile" accept=".json,application/json" style="width:0;height:0;opacity:0"></label>' +
@@ -1486,6 +1543,480 @@
   }
 
   // ====================================================================
+  // AI coach & online food lookup
+  // ====================================================================
+  const KEYS_LS = "fitcoach_keys_v1";
+  function getKeys() { try { return JSON.parse(localStorage.getItem(KEYS_LS) || "{}") || {}; } catch (e) { return {}; } }
+  let KEYS = getKeys();
+  function setKeys(nk) {
+    KEYS = { ...KEYS, ...nk };
+    Object.keys(KEYS).forEach(x => { if (!KEYS[x]) delete KEYS[x]; });
+    try { localStorage.setItem(KEYS_LS, JSON.stringify(KEYS)); } catch (e) {}
+  }
+  function hasAI() { return !!KEYS.gemini; }
+  async function fetchJSON(url, opts, ms) {
+    const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), ms || 15000) : null;
+    try {
+      const r = await fetch(url, { ...(opts || {}), signal: ctl ? ctl.signal : undefined });
+      if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
+      return await r.json();
+    } finally { if (timer) clearTimeout(timer); }
+  }
+  const r1 = x => Math.round((Number(x) || 0) * 10) / 10;
+  function niceCase(s) { s = String(s || "").trim(); return s && s === s.toUpperCase() ? s.toLowerCase().replace(/(^|[\s(\-\/])([a-z])/g, (m, a, b) => a + b.toUpperCase()) : s; }
+  function cand(o) {
+    return {
+      name: niceCase(o.name), brand: niceCase(o.brand || ""), source: o.source || "", url: o.url || "",
+      base_qty: Number(o.base_qty) > 0 ? Number(o.base_qty) : 100, base_unit: normUnit(o.base_unit || "g") || "g",
+      kcal: r1(o.kcal), protein_g: r1(o.protein_g), carbs_g: r1(o.carbs_g), fat_g: r1(o.fat_g), fiber_g: r1(o.fiber_g),
+      is_veg: (o.is_veg === 0 || o.is_veg === false || o.is_veg === "0") ? 0 : 1,
+      serving_g: Number(o.serving_g) > 0 ? r1(o.serving_g) : 0, serving_label: o.serving_label || "",
+      kind: o.kind || "", sources: o.sources || [], note: o.note || "", _score: Number(o._score) || 0
+    };
+  }
+  function validCand(c) {
+    if (!c.name) return false;
+    if (!(c.kcal > 0 || c.protein_g + c.carbs_g + c.fat_g > 0)) return false;
+    if (isMass(c.base_unit) && (c.kcal / c.base_qty) * 100 > 950) return false;
+    return true;
+  }
+  async function lookupUSDA(q) {
+    const url = "https://api.nal.usda.gov/fdc/v1/foods/search?api_key=" + encodeURIComponent(KEYS.usda || "DEMO_KEY") +
+      "&pageSize=12&dataType=" + encodeURIComponent("Foundation,SR Legacy,Branded") + "&query=" + encodeURIComponent(q);
+    const j = await fetchJSON(url, {}, 12000);
+    const cooked = /cooked|boiled|fried|roasted|baked|grilled|curry/i.test(q);
+    return (j.foods || []).map(f => {
+      const nut = id => { const n = (f.foodNutrients || []).find(x => x.nutrientId === id); return n ? Number(n.value) || 0 : null; };
+      let kcal = nut(1008); if (kcal == null) kcal = nut(2047) ?? nut(2048); if (kcal == null) { const kj = nut(1062); kcal = kj != null ? kj / 4.184 : 0; }
+      const branded = f.dataType === "Branded";
+      const desc = String(f.description || "");
+      let score = branded ? 1 : 3;
+      if (!branded && !cooked && /\braw\b/i.test(desc)) score += 1;
+      if (!branded && !cooked && /cooked|boiled|fried|roasted|baked/i.test(desc)) score -= 0.5;
+      const sg = branded && /^(g|grm|ml|mlt)$/i.test(f.servingSizeUnit || "") ? Number(f.servingSize) || 0 : 0;
+      return cand({
+        name: desc, brand: branded ? (f.brandName || f.brandOwner || "") : "", source: "USDA FoodData Central",
+        url: "https://fdc.nal.usda.gov/food-details/" + f.fdcId + "/nutrients", base_qty: 100, base_unit: "g",
+        kcal, protein_g: nut(1003), carbs_g: nut(1005), fat_g: nut(1004), fiber_g: nut(1079),
+        serving_g: sg, serving_label: f.householdServingFullText || "", kind: branded ? "Branded" : "Generic", _score: score
+      });
+    });
+  }
+  async function lookupOFF(q) {
+    const url = "https://search.openfoodfacts.org/search?q=" + encodeURIComponent(q) + "&page_size=8&fields=code,product_name,brands,nutriments,serving_size,serving_quantity";
+    const j = await fetchJSON(url, {}, 12000);
+    return (j.hits || []).map(h => {
+      const n = h.nutriments || {};
+      const brands = (Array.isArray(h.brands) ? h.brands : String(h.brands || "").split(",")).map(b => String(b).replace(/^[a-z]{2}:/, "").trim()).filter(Boolean);
+      let kcal = n["energy-kcal_100g"]; if (kcal == null && n["energy_100g"] != null) kcal = n["energy_100g"] / 4.184;
+      return cand({
+        name: h.product_name || "", brand: brands[0] || "", source: "Open Food Facts", url: "https://world.openfoodfacts.org/product/" + h.code,
+        base_qty: 100, base_unit: "g", kcal, protein_g: n.proteins_100g, carbs_g: n.carbohydrates_100g, fat_g: n.fat_100g, fiber_g: n.fiber_100g,
+        serving_g: Number(h.serving_quantity) || 0, serving_label: h.serving_size || "", kind: "Packaged", _score: 0.5
+      });
+    });
+  }
+  async function geminiCall(body) {
+    const models = KEYS.model ? [KEYS.model] : ["gemini-flash-latest", "gemini-2.5-flash"];
+    let lastErr;
+    for (const m of models) {
+      try {
+        return await fetchJSON("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(m) + ":generateContent",
+          { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": KEYS.gemini }, body: JSON.stringify(body) }, 40000);
+      } catch (e) { lastErr = e; if (e.status !== 404) throw e; }
+    }
+    throw lastErr;
+  }
+  function geminiText(j) { const c = (j.candidates || [])[0]; return ((c && c.content && c.content.parts) || []).map(p => p.text || "").join(""); }
+  function geminiSources(j) {
+    const c = (j.candidates || [])[0];
+    const out = [];
+    ((c && c.groundingMetadata && c.groundingMetadata.groundingChunks) || []).forEach(x => { if (x.web && x.web.uri && !out.some(o => o.uri === x.web.uri)) out.push({ uri: x.web.uri, title: x.web.title || "source" }); });
+    return out;
+  }
+  async function lookupGemini(q, qty, unit) {
+    const prompt = 'Find authoritative nutrition facts for the food: "' + q + '"' + (qty ? " (the user ate " + qty + " " + (unit || "") + ")" : "") + ".\n" +
+      "Rules: use RAW / DRY UNCOOKED values unless the name says cooked, or it is a branded/packaged product or a prepared dish (then use the label or a typical recipe). " +
+      "Prefer IFCT 2017 (India), USDA FoodData Central, or the official brand label. Give values per 100 g (per 100 ml for drinks; per 1 piece only for countable branded items like a bar).\n" +
+      "Reply with ONLY one JSON object, no prose, keys: name (clear catalogue name; add \", Raw\" for raw ingredients), base_qty, base_unit (\"g\"|\"ml\"|\"piece\"), kcal, protein_g, carbs_g, fat_g, fiber_g, " +
+      "is_veg (1 vegetarian, 0 if it has meat, fish or egg), serving_g (typical single serving in g/ml, or 0), serving_label, source (short name of the main source), note (max 15 words).";
+    const j = await geminiCall({ contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.1 } });
+    const m = geminiText(j).match(/\{[\s\S]*\}/);
+    if (!m) return [];
+    let o; try { o = JSON.parse(m[0]); } catch (e) { return []; }
+    const src = geminiSources(j);
+    return [cand({ ...o, source: "Google search · " + (o.source || "web"), url: src[0] ? src[0].uri : "", sources: src.slice(0, 3), kind: "AI", _score: 10 })];
+  }
+  async function lookupOnline(q, qty, unit) {
+    const jobs = [["USDA", () => lookupUSDA(q)], ["Open Food Facts", () => lookupOFF(q)]];
+    if (hasAI()) jobs.unshift(["Gemini", () => lookupGemini(q, qty, unit)]);
+    const res = await Promise.allSettled(jobs.map(x => Promise.resolve().then(x[1])));
+    const all = [], errors = [];
+    res.forEach((r, i) => {
+      if (r.status === "fulfilled") all.push(...(r.value || []));
+      else errors.push({ src: jobs[i][0], status: r.reason && r.reason.status, msg: String((r.reason && r.reason.message) || r.reason) });
+    });
+    const qTok = String(q).toLowerCase().match(/[a-z0-9]+/g) || [];
+    const seen = new Set();
+    const list = all.filter(validCand).map(c => {
+      const nl = (c.name + " " + c.brand).toLowerCase();
+      c._hit = qTok.filter(t => nl.includes(t)).length / Math.max(1, qTok.length);
+      c._score += c._hit * 2;
+      return c;
+    }).filter(c => c.kind === "AI" || c._hit > 0)
+      .sort((a, b) => b._score - a._score || a.name.length - b.name.length)
+      .filter(c => { const key = (c.name + "|" + c.brand).toLowerCase(); if (seen.has(key)) return false; seen.add(key); return true; })
+      .slice(0, 8);
+    return { list, errors };
+  }
+  function aiErrMsg(status) {
+    if (status === 400 || status === 401 || status === 403) return "Your Gemini key was rejected — check it in Settings → AI coach.";
+    if (status === 429) return "Gemini’s free quota is used up for now — try again in a minute.";
+    return "Couldn’t reach Gemini right now.";
+  }
+  function sourceLinks(list) {
+    return list.map(s => { let host = s.title; try { if (!host || host === "source") host = new URL(s.uri).hostname.replace(/^www\./, ""); } catch (e) {} return '<a href="' + esc(s.uri) + '" target="_blank" rel="noopener">' + esc(host) + ' ↗</a>'; }).join(" · ");
+  }
+
+  // ---- Lookup sheet ----
+  let LK = null, lkSeq = 0;
+  function openLookup(o) {
+    const query = String((o && o.query) || "").trim();
+    if (!query) return;
+    LK = { query, qty: Number(o.qty) || 0, unit: o.unit ? normUnit(o.unit) : "", meal: normMeal(o.meal || (AS ? AS.meal : defaultMeal())), date: o.date || (AS ? AS.date : activeDate), raw: o.raw || "", list: [], errors: [], sel: -1, edit: null, loading: true, eatTouched: false };
+    const html = sheetHead('<span class="spark-txt">Look up food</span>', "lookup") +
+      '<div class="sheet-pad"><div class="search">' + I.search + '<input id="lkQuery" type="search" value="' + esc(query) + '" autocomplete="off" enterkeyhint="search" aria-label="Food to look up">' +
+      '<button type="button" class="text-btn" data-act="lk-search" style="padding:6px 8px">Search</button></div></div>' +
+      '<div class="sheet-body" id="lkBody"></div><div class="sheet-foot" id="lkFoot"></div>';
+    openSheet("lookup", html, { tall: true, onClose: () => { LK = null; } });
+    return runLookup();
+  }
+  async function runLookup() {
+    if (!LK) return;
+    const seq = ++lkSeq;
+    LK.loading = true; LK.list = []; LK.sel = -1; LK.edit = null; LK.showAll = false;
+    renderLookup();
+    const res = await lookupOnline(LK.query, LK.qty, LK.unit);
+    if (!LK || seq !== lkSeq) return;
+    LK.loading = false; LK.list = res.list; LK.errors = res.errors;
+    if (LK.list.length) pickCand(0); else renderLookup();
+  }
+  function lkName(c) {
+    let n = c.name;
+    if (c.brand && !n.toLowerCase().includes(c.brand.toLowerCase())) n += " (" + c.brand + ")";
+    return n.length > 70 ? n.slice(0, 68) + "…" : n;
+  }
+  function lkDefaultEat() {
+    const e = LK.edit, bu = normUnit(e.base_unit);
+    if (LK.qty > 0) {
+      if (LK.unit) return LK.unit === "kg" ? { qty: LK.qty * 1000, unit: "g" } : { qty: LK.qty, unit: LK.unit };
+      if (!isMass(bu) || LK.qty >= 20) return { qty: LK.qty, unit: bu };
+      return { qty: LK.qty, unit: e.serving_g > 0 ? "serving" : "piece" };
+    }
+    if (e.serving_g > 0 && isMass(bu)) return { qty: 1, unit: "serving" };
+    return { qty: Number(e.base_qty) || 100, unit: bu };
+  }
+  function pickCand(i) {
+    const c = LK.list[i];
+    if (!c) return;
+    LK.sel = i;
+    LK.edit = { name: lkName(c), base_qty: c.base_qty, base_unit: c.base_unit, kcal: c.kcal, protein_g: c.protein_g, carbs_g: c.carbs_g, fat_g: c.fat_g, fiber_g: c.fiber_g, is_veg: c.is_veg, source: c.source, url: c.url, sources: c.sources, note: c.note, serving_g: c.serving_g, serving_label: c.serving_label };
+    if (!LK.eatTouched || !LK.eatQty) { const d = lkDefaultEat(); LK.eatQty = d.qty; LK.eatUnit = d.unit; }
+    else if (LK.eatUnit === "serving" && !(c.serving_g > 0)) { LK.eatUnit = c.base_unit; LK.eatQty = c.base_qty; }
+    renderLookup();
+  }
+  function lkRef() { const e = LK.edit; return refOf({ ...e, category: "Added by me" }); }
+  function lkEaten() {
+    const e = LK.edit, bu = normUnit(e.base_unit), q = Number(LK.eatQty) || 0;
+    if (LK.eatUnit === "serving" && e.serving_g > 0 && isMass(bu)) return { qty: r1(q * e.serving_g), unit: bu };
+    return { qty: q, unit: LK.eatUnit || bu };
+  }
+  function candHTML(c, i) {
+    const per = qtyLabel(c.base_qty, c.base_unit);
+    return '<button type="button" class="cand" role="radio" aria-checked="' + (i === LK.sel) + '" data-act="lk-pick" data-i="' + i + '"><span class="radio"></span>' +
+      '<span style="flex:1;min-width:0"><span class="row-name" style="display:block">' + esc(lkName(c)) + '</span>' +
+      '<span class="row-sub" style="display:block">' + esc(per) + ': ' + k(c.kcal) + ' kcal · ' + q1(c.protein_g) + 'g P · ' + q1(c.carbs_g) + 'g C · ' + q1(c.fat_g) + 'g F · ' + q1(c.fiber_g) + 'g fib</span>' +
+      '<span class="src" style="display:block">' + (c.kind === "AI" ? '<span class="badge-ai">AI</span>' : '') + esc(c.source) + (c.kind && c.kind !== "AI" ? ' · ' + esc(c.kind) : '') + '</span></span></button>';
+  }
+  function renderLookup() {
+    if (!LK) return;
+    const body = $("#lkBody"), foot = $("#lkFoot");
+    if (!body) return;
+    let h = "";
+    if (LK.loading) {
+      h = '<div class="empty" id="lkLoading"><span class="spinner"></span>Searching ' + (hasAI() ? "Google, " : "") + 'USDA &amp; Open Food Facts…</div>';
+    } else if (!LK.list.length) {
+      const allFailed = LK.errors.length >= (hasAI() ? 3 : 2);
+      h = '<div class="empty" id="lkEmpty">' + (allFailed ? "Couldn’t reach the nutrition databases. Check your connection and try again." : 'No reliable match for “' + esc(LK.query) + '”. Try a simpler name, or enter it from the label.') + '</div>';
+      if (LK.errors.some(x => x.src === "USDA" && x.status === 429)) h += '<div class="note">The free USDA lookup limit was reached. Try again later, or add a free key in Settings → AI coach.</div>';
+      const ge = LK.errors.find(x => x.src === "Gemini");
+      if (ge) h += '<div class="note">' + esc(aiErrMsg(ge.status)) + '</div>';
+      if (!hasAI()) h += '<div class="note">Tip: add a free Gemini key and the coach will also search Google. <button type="button" class="text-btn" style="padding:2px 6px" data-act="ai-setup">Set up</button></div>';
+    } else {
+      const e = LK.edit;
+      const numF = (f, label) => '<label class="mini-field"><span>' + label + '</span><input data-lk-field="' + f + '" inputmode="decimal" value="' + q1(e[f]) + '"></label>';
+      const units = ["g", "ml", "piece", "slice", "scoop", "cup", "serving", "packet", "bar", "tbsp"];
+      if (!units.includes(normUnit(e.base_unit))) units.unshift(normUnit(e.base_unit));
+      const srcs = e.sources && e.sources.length ? sourceLinks(e.sources) : (e.url ? sourceLinks([{ uri: e.url, title: e.source }]) : "");
+      const shown = LK.showAll ? LK.list : LK.list.slice(0, Math.max(3, LK.sel + 1));
+      const more = LK.list.length - shown.length;
+      h += '<div class="sec-label" style="margin-top:0">Pick the best match</div>' + shown.map(candHTML).join("") +
+        (more > 0 ? '<button type="button" class="text-btn" data-act="lk-more" style="margin:-2px 0 4px">Show ' + more + ' more match' + (more === 1 ? '' : 'es') + '</button>' : '') +
+        '<div class="sec-label">You ate</div><div id="lkEat"></div>' +
+        '<div class="chips" id="lkMeals" style="margin-top:12px">' + mealChips(LK.meal, "lk-meal") + '</div>' +
+        '<div class="macros" id="lkMacros"></div><div class="dayline" id="lkDay"></div>' +
+        '<div class="sec-label">Check &amp; adjust · saved to your foods</div>' +
+        '<label class="mini-field"><span>Name</span><input data-lk-field="name" value="' + esc(e.name) + '" autocomplete="off"></label>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px">' +
+        '<label class="mini-field"><span>Per</span><input data-lk-field="base_qty" inputmode="decimal" value="' + q1(e.base_qty) + '"></label>' +
+        '<label class="mini-field"><span>Unit</span><select data-lk-field="base_unit">' + units.map(u => '<option' + (u === normUnit(e.base_unit) ? " selected" : "") + '>' + u + '</option>').join("") + '</select></label>' +
+        '<label class="mini-field"><span>Type</span><select data-lk-field="is_veg"><option value="1"' + (e.is_veg ? " selected" : "") + '>Veg</option><option value="0"' + (e.is_veg ? "" : " selected") + '>Non-veg</option></select></label></div>' +
+        '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px">' + numF("kcal", "kcal") + numF("protein_g", "Protein") + numF("carbs_g", "Carbs") + numF("fat_g", "Fat") + numF("fiber_g", "Fiber") + '</div>' +
+        '<div class="src" id="lkSrc" style="margin-top:6px">' + (srcs ? "Source: " + srcs : esc(e.source)) + (e.note ? '<br>' + esc(e.note) : '') + '</div>';
+    }
+    body.innerHTML = h;
+    foot.innerHTML = '<button type="button" class="btn btn-text" style="white-space:nowrap" data-act="lk-manual">Enter manually</button><div class="grow"></div>' +
+      (LK.edit ? '<button type="button" class="btn btn-primary" style="white-space:nowrap" data-act="lk-accept" id="lkAccept"></button>' : '');
+    if (LK.edit) { renderLkEat(); updateLookupDynamic(); }
+  }
+  function renderLkEat() {
+    const box = $("#lkEat");
+    if (!box || !LK || !LK.edit) return;
+    const e = LK.edit, bu = normUnit(e.base_unit);
+    const opts = [bu];
+    if (e.serving_g > 0 && isMass(bu)) opts.push("serving");
+    [LK.unit, LK.eatUnit].forEach(u => { if (u && u !== "kg" && !opts.includes(u)) opts.push(u); });
+    if (!opts.includes(LK.eatUnit)) LK.eatUnit = bu;
+    const lab = u => u === "serving" ? "serving (" + q1(e.serving_g) + " " + bu + ")" : u;
+    box.innerHTML = '<div class="eat-row" style="margin-top:0"><label class="mini-field" style="flex:1"><span>Amount</span><input id="lkEatQty" inputmode="decimal" value="' + q1(LK.eatQty) + '"></label>' +
+      '<label class="mini-field" style="flex:1.4"><span>Unit</span><select id="lkEatUnit">' + opts.map(u => '<option value="' + esc(u) + '"' + (u === LK.eatUnit ? " selected" : "") + '>' + esc(lab(u)) + '</option>').join("") + '</select></label></div>';
+  }
+  function updateLookupDynamic() {
+    if (!LK || !LK.edit) return;
+    const ea = lkEaten();
+    const m = calc(lkRef(), ea.qty, ea.unit);
+    const t = T();
+    const o = sum(dayLogs(LK.date));
+    const mac = $("#lkMacros");
+    if (mac) mac.innerHTML = '<div><b>' + k(m.kcal) + '</b><span>kcal</span></div><div><b>' + q1(Math.round(m.p * 10) / 10) + '</b><span>Protein</span></div><div><b>' + g(m.c) + '</b><span>Carbs</span></div><div><b>' + g(m.f) + '</b><span>Fat</span></div><div><b>' + g(m.fib) + '</b><span>Fiber</span></div>';
+    const dk = o.kcal + m.kcal, dp = o.p + m.p;
+    const day = $("#lkDay");
+    if (day) day.innerHTML = 'Day after this: <span class="' + (dk > t.kcal ? "over" : "") + '">' + k(dk) + ' / ' + k(t.kcal) + ' kcal</span> · ' + g(dp) + ' / ' + g(t.protein) + ' g protein';
+    const btn = $("#lkAccept");
+    if (btn) { btn.textContent = "Save & add"; btn.disabled = !(ea.qty > 0) || !String(LK.edit.name || "").trim(); }
+  }
+  function removeClause(query, raw) {
+    const parts = String(query || "").split(/[,;\n+]+|\s+\band\b\s+/i).map(s => s.trim()).filter(Boolean);
+    const i = parts.findIndex(p => p.toLowerCase() === String(raw).trim().toLowerCase());
+    if (i >= 0) parts.splice(i, 1);
+    return parts.join(", ");
+  }
+  function lookupAccept() {
+    if (!LK || !LK.edit) return null;
+    const e = LK.edit;
+    const name = String(e.name || "").trim();
+    if (!name) { snack("Give the food a name"); return null; }
+    if (!(Number(e.base_qty) > 0)) { snack("Enter the amount the values are per"); return null; }
+    const ea = lkEaten();
+    if (!(ea.qty > 0)) { snack("Enter how much you ate"); return null; }
+    const prevFood = state.foods.find(f => f.name.toLowerCase() === name.toLowerCase()) || null;
+    const aliasSet = new Set(String((prevFood && prevFood.aliases) || "").split(",").map(s => s.trim().toLowerCase()).filter(Boolean));
+    const ql = LK.query.toLowerCase().trim();
+    if (ql && ql !== name.toLowerCase()) aliasSet.add(ql);
+    const item = {
+      name, aliases: Array.from(aliasSet).join(", "), category: "Added by me", is_veg: Number(e.is_veg) === 0 ? 0 : 1,
+      base_qty: Number(e.base_qty), base_unit: normUnit(e.base_unit), kcal: r1(e.kcal), protein_g: r1(e.protein_g), carbs_g: r1(e.carbs_g), fat_g: r1(e.fat_g), fiber_g: r1(e.fiber_g),
+      source: e.source || "", url: e.url || "", added: todayIso()
+    };
+    if (e.serving_g > 0) item.serving_g = e.serving_g;
+    state.foods = state.foods.filter(f => f.name.toLowerCase() !== name.toLowerCase());
+    state.foods.push(item);
+    const log = makeLog(LK.date, LK.meal, name, refOf(item), ea.qty, ea.unit);
+    state.logs.push(log);
+    save();
+    const raw = LK.raw, meal = LK.meal, query = LK.query;
+    if (AS) {
+      AS.added.push(log.id);
+      if (raw) AS.query = removeClause(AS.query, raw);
+      else if (AS.query.trim().toLowerCase() === query.toLowerCase()) AS.query = "";
+      const inp = $("#addSearch"); if (inp) inp.value = AS.query;
+    }
+    closeSheet("lookup");
+    if (AS) renderAddResults(); else render();
+    if (isOpen("coach")) { CO.msgs.push({ role: "ai", text: "Added " + name, html: "Saved <b>" + esc(name) + "</b> to your foods and added " + esc(qtyLabel(ea.qty, ea.unit)) + " to " + MEAL_LABEL[meal] + "." }); renderCoach(); }
+    snack("Saved " + shortName(name) + " · added to " + MEAL_LABEL[meal], "Undo", () => {
+      removeLogs([log.id]);
+      state.foods = state.foods.filter(f => f !== item);
+      if (prevFood) state.foods.push(prevFood);
+      save();
+      if (AS) { AS.added = AS.added.filter(x => x !== log.id); renderAddResults(); }
+      render();
+    });
+    return { item, log };
+  }
+
+  // ---- Coach sheet ----
+  const CO = { msgs: [], busy: false };
+  function md(s) {
+    const lines = esc(String(s || "").trim()).split(/\n/);
+    let out = "", inList = false;
+    lines.forEach(line => {
+      line = line.replace(/^\s*#+\s*(.*)$/, "**$1**");
+      const li = line.match(/^\s*(?:[-*•]|\d+\.)\s+(.*)$/);
+      if (li) { if (!inList) { out += "<ul>"; inList = true; } out += "<li>" + li[1] + "</li>"; return; }
+      if (inList) { out += "</ul>"; inList = false; }
+      if (line.trim()) out += line + "<br>";
+    });
+    if (inList) out += "</ul>";
+    return out.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(<br>)+$/, "").replace(/<br><ul>/g, "<ul>");
+  }
+  function resolveAdds(arr) {
+    const out = [];
+    (arr || []).forEach(a => {
+      if (!a || !a.name) return;
+      const item = foodByName(a.name) || findFood(a.name);
+      if (!item || out.some(o => o.name === item.name)) return;
+      const pq = preferredQty(item);
+      const qty = Number(a.qty) > 0 ? Number(a.qty) : pq.qty;
+      const unit = a.unit ? normUnit(a.unit) : (Number(a.qty) > 0 ? normUnit(item.base_unit) : pq.unit);
+      out.push({ name: item.name, qty, unit });
+    });
+    return out.slice(0, 4);
+  }
+  function weekSummaryHTML() {
+    const t = T();
+    const days = [];
+    for (let i = 6; i >= 0; i--) { const d = addDays(todayIso(), -i); const L = dayLogs(d); if (L.length) days.push({ d, s: sum(L) }); }
+    if (!days.length) return "No meals logged in the last 7 days yet. Log a few days and I’ll spot patterns.";
+    const avgK = days.reduce((a, x) => a + x.s.kcal, 0) / days.length;
+    const avgP = days.reduce((a, x) => a + x.s.p, 0) / days.length;
+    const avgF = days.reduce((a, x) => a + x.s.fib, 0) / days.length;
+    const hitP = days.filter(x => x.s.p >= t.protein * 0.95).length;
+    const inK = days.filter(x => x.s.kcal <= t.kcal * 1.05).length;
+    let tip = avgP < t.protein * 0.9 ? "Biggest win: add one protein item (eggs, paneer, whey, chicken) to the meal where you eat least protein." :
+      avgK > t.kcal * 1.05 ? "Calories are running high — trim oils/rice portions first; keep protein." :
+      avgF < t.fiber * 0.8 ? "Protein & calories look good — push fiber with dal, oats, veggies or fruit." : "Great consistency — keep repeating what works.";
+    return "Last 7 days (" + days.length + " logged):<ul><li>Avg <b>" + k(avgK) + " kcal</b> vs " + k(t.kcal) + " goal</li><li>Avg <b>" + g(avgP) + " g protein</b> vs " + g(t.protein) + " g</li><li>Protein hit on " + hitP + "/" + days.length + " days · on budget " + inK + "/" + days.length + "</li></ul>" + tip;
+  }
+  function localAnswer(text) {
+    if (/week|progress|trend|how (am|was|did|is)/i.test(text)) return { html: weekSummaryHTML() };
+    if (/eat|next|suggest|hungry|dinner|lunch|breakfast|snack|protein|budget/i.test(text)) {
+      const ps = proteinSuggestions(activeDate);
+      if (ps.remK <= 0) return { html: "You’ve used your calorie budget for " + (activeDate === todayIso() ? "today" : niceDate(activeDate)) + ". If hungry, pick something light and high-protein like curd or a whey scoop." };
+      return {
+        html: "You have <b>" + k(ps.remK) + " kcal</b> and <b>" + g(Math.max(0, ps.remP)) + " g protein</b> left." + (ps.items.length ? " Good fits from your usual foods:" : " Nothing in your usual foods fits right now — try a lean protein."),
+        adds: ps.items.map(x => ({ name: x.name, qty: x.qty, unit: x.unit }))
+      };
+    }
+    return { html: "I can answer open questions once you add a free Gemini key. Right now I can look up foods (try “look up paneer tikka”), suggest what to eat next, or review your week.", setup: true };
+  }
+  function coachSystem() {
+    const t = T(), d = activeDate, s = sum(dayLogs(d));
+    const meals = MEALS.map(m => { const ml = mealLogs(d, m); return ml.length ? MEAL_LABEL[m] + ": " + ml.map(l => l.name + " " + qtyLabel(l.qty, l.unit)).join(", ") : null; }).filter(Boolean).join("\n") || "(nothing logged yet)";
+    const wk = [];
+    for (let i = 1; i <= 7; i++) { const dd = addDays(d, -i); const ll = dayLogs(dd); if (ll.length) { const x = sum(ll); wk.push(dd + ": " + k(x.kcal) + " kcal, " + g(x.p) + " g P"); } }
+    const portions = learnedPortions(null).slice(0, 15).map(gr => gr.name + " " + qtyLabel(gr.qty, gr.unit)).join("; ");
+    const names = allFoods().map(f => f.name).slice(0, 220).join("; ");
+    return [
+      "You are FitCoach, a friendly, concise nutrition and gym coach inside a calorie-tracking app. Reply in at most 120 words with short bullets. Food weights the user mentions are RAW/dry unless they say cooked. Use Google Search for nutrition facts you are unsure of; prefer IFCT 2017, USDA or brand labels.",
+      "Daily targets: " + t.kcal + " kcal, protein " + t.protein + " g, carbs " + t.carbs + " g, fat " + t.fat + " g, fiber " + t.fiber + " g.",
+      "Date: " + d + ". Logged so far: " + k(s.kcal) + " kcal, P " + g(s.p) + " g, C " + g(s.c) + " g, F " + g(s.f) + " g, fiber " + g(s.fib) + " g. Remaining: " + k(t.kcal - s.kcal) + " kcal, " + g(t.protein - s.p) + " g protein.",
+      "Meals on this date:\n" + meals,
+      "Previous 7 days: " + (wk.join("; ") || "none"),
+      "User's usual portions: " + (portions || "none yet"),
+      "Foods in the user's list: " + names,
+      "When you suggest specific foods from that list, end your reply with a fenced block exactly like:\n```add\n[{\"name\":\"<exact name from list>\",\"qty\":<number>,\"unit\":\"g\"}]\n```",
+      "If the user asks about a food that is not in the list, end with:\n```lookup\n<food name>\n```"
+    ].join("\n\n");
+  }
+  function parseCoachReply(raw) {
+    const adds = [], lookups = [];
+    let text = String(raw || "").replace(/```add\s*([\s\S]*?)```/gi, (_, js) => { try { const arr = JSON.parse(js.trim()); if (Array.isArray(arr)) adds.push(...arr); } catch (e) {} return ""; });
+    text = text.replace(/```lookup\s*([\s\S]*?)```/gi, (_, q) => { q.split("\n").map(x => x.trim()).filter(Boolean).forEach(x => { if (!lookups.includes(x)) lookups.push(x); }); return ""; });
+    return { text: text.trim(), adds: resolveAdds(adds), lookups: lookups.slice(0, 2) };
+  }
+  async function geminiChat() {
+    const hist = CO.msgs.filter(m => !m.pending && (m.text || m.html)).slice(-10);
+    while (hist.length && hist[0].role !== "user") hist.shift();
+    const contents = hist.map(m => ({ role: m.role === "user" ? "user" : "model", parts: [{ text: m.text || String(m.html).replace(/<[^>]+>/g, " ") }] }));
+    const j = await geminiCall({ system_instruction: { parts: [{ text: coachSystem() }] }, contents, tools: [{ google_search: {} }], generationConfig: { temperature: 0.4 } });
+    return { raw: geminiText(j), sources: geminiSources(j) };
+  }
+  function msgHTML(m) {
+    if (m.role === "user") return '<div class="co-msg user">' + esc(m.text) + '</div>';
+    if (m.pending) return '<div class="co-msg ai" id="coPending"><span class="spinner"></span>Thinking…</div>';
+    let h = '<div class="co-msg ai">' + m.html;
+    const chips = [];
+    (m.adds || []).forEach(a => chips.push('<button type="button" class="chip budget" data-act="quick-add" data-name="' + esc(a.name) + '" data-qty="' + a.qty + '" data-unit="' + esc(a.unit) + '" data-meal="' + defaultMeal() + '">' + I.plus + esc(shortName(a.name)) + ' · ' + esc(qtyLabel(a.qty, a.unit)) + '</button>'));
+    (m.lookups || []).forEach(q => chips.push('<button type="button" class="chip" data-act="co-lookup" data-q="' + esc(q) + '">' + I.spark + 'Look up ' + esc(q) + '</button>'));
+    if (m.setup) chips.push('<button type="button" class="chip" data-act="ai-setup">' + I.gear.replace('class="ic"', 'class="ic ic-sm"') + 'Set up AI coach</button>');
+    if (chips.length) h += '<div class="chips">' + chips.join("") + '</div>';
+    if (m.sources && m.sources.length) h += '<div class="src" style="margin-top:6px">Sources: ' + sourceLinks(m.sources.slice(0, 3)) + '</div>';
+    return h + '</div>';
+  }
+  function renderCoach() {
+    const box = $("#coBody");
+    if (!box) return;
+    const t = T(), tot = sum(dayLogs(activeDate));
+    const remK = t.kcal - tot.kcal, remP = t.protein - tot.p;
+    let h = '<div class="co-msg ai" id="coGreet">Hi' + (t.name ? " " + esc(t.name) : "") + '! ' + esc(activeDate === todayIso() ? "Today" : niceDate(activeDate)) + ': <b>' + (remK >= 0 ? k(remK) + ' kcal left' : k(-remK) + ' kcal over') + '</b> · <b>' + (remP > 0 ? g(remP) + ' g protein to go' : 'protein goal hit ✓') + '</b>.<br>I can look up any food online, suggest what fits your budget, or review your week.' +
+      '<div class="chips"><button type="button" class="chip" data-act="co-chip" data-kind="lookup">' + I.search + 'Look up a food</button>' +
+      '<button type="button" class="chip" data-act="co-chip" data-text="What should I eat next?">What should I eat next?</button>' +
+      '<button type="button" class="chip" data-act="co-chip" data-text="How was my week?">How was my week?</button></div>' +
+      (hasAI() ? '' : '<div class="small muted" style="margin-top:8px">Food lookups work now. <button type="button" class="text-btn" style="padding:2px 6px" data-act="ai-setup">Add a free Gemini key</button> for open questions.</div>') + '</div>';
+    h += CO.msgs.map(msgHTML).join("");
+    box.innerHTML = h;
+    box.scrollTop = box.scrollHeight;
+  }
+  function openCoach() {
+    const html = sheetHead('<span class="spark-txt">FitCoach AI</span>', "coach") +
+      '<div class="sheet-body" id="coBody"></div>' +
+      '<div class="sheet-foot" style="display:block"><div class="co-input"><input id="coInput" placeholder="Ask, or “look up kombucha”" autocomplete="off" enterkeyhint="send" aria-label="Message the coach">' +
+      '<button type="button" class="icon-btn co-send" data-act="co-send" aria-label="Send">' + I.send + '</button></div></div>';
+    openSheet("coach", html, { tall: true });
+    renderCoach();
+  }
+  async function coachSend(text) {
+    text = String(text || "").trim();
+    if (!text || CO.busy) return;
+    CO.msgs.push({ role: "user", text });
+    const lk = text.match(/^(?:please\s+)?(?:look\s*up|lookup|find|search(?:\s+for)?|nutrition\s+(?:of|for|in)|calories\s+(?:in|of|for)|macros\s+(?:of|for|in))\s+(.+)$/i);
+    if (lk) {
+      const p = parseSpec(lk[1].replace(/[?.!]+$/, ""));
+      CO.msgs.push({ role: "ai", text: "Looking up " + p.query, html: "Looking up <b>" + esc(p.query) + "</b> — pick the best match and I’ll save it." });
+      renderCoach();
+      return openLookup({ query: p.query, qty: p.qty || 0, unit: p.unit || "", meal: defaultMeal(), date: activeDate });
+    }
+    if (!hasAI()) {
+      const a = localAnswer(text);
+      CO.msgs.push({ role: "ai", text: a.html.replace(/<[^>]+>/g, " "), html: a.html, adds: a.adds ? resolveAdds(a.adds) : [], setup: !!a.setup });
+      renderCoach();
+      return;
+    }
+    CO.busy = true;
+    const pending = { role: "ai", pending: true };
+    CO.msgs.push(pending);
+    renderCoach();
+    let msg;
+    try {
+      const r = await geminiChat();
+      const p = parseCoachReply(r.raw);
+      msg = { role: "ai", text: p.text || "(no answer)", html: md(p.text || "Sorry, I didn’t get an answer — try rephrasing."), adds: p.adds, lookups: p.lookups, sources: r.sources };
+    } catch (e) {
+      const local = /week|eat|next|suggest|protein/i.test(text) ? localAnswer(text) : null;
+      msg = { role: "ai", text: aiErrMsg(e.status), html: esc(aiErrMsg(e.status)) + (local ? "<br><br>" + local.html : ""), adds: local && local.adds ? resolveAdds(local.adds) : [], setup: e.status === 400 || e.status === 403 };
+    }
+    CO.msgs[CO.msgs.indexOf(pending)] = msg;
+    CO.busy = false;
+    renderCoach();
+  }
+  function openAISetup() {
+    openSettings(false);
+    setTimeout(() => { const s = $("#aiSettings"); if (s && s.scrollIntoView) s.scrollIntoView({ block: "start", behavior: "smooth" }); const gi = $("#stGem"); if (gi) gi.focus(); }, 300);
+  }
+
+  // ====================================================================
   // Events
   // ====================================================================
   document.addEventListener("click", ev => {
@@ -1494,6 +2025,46 @@
     const a = el.dataset.act;
     const d = el.dataset;
     switch (a) {
+      case "open-coach": openCoach(); break;
+      case "co-send": { const inp = $("#coInput"); if (inp) { const v = inp.value; inp.value = ""; coachSend(v); } break; }
+      case "co-chip": {
+        if (d.kind === "lookup") { const inp = $("#coInput"); if (inp) { inp.value = "look up "; inp.focus(); } }
+        else coachSend(d.text);
+        break;
+      }
+      case "co-lookup": openLookup({ query: d.q, meal: defaultMeal(), date: activeDate }); break;
+      case "ai-setup": openAISetup(); break;
+      case "lookup": openLookup({ query: d.q, qty: d.qty ? Number(d.qty) : 0, unit: d.unit || "", raw: d.raw || "", meal: AS ? AS.meal : defaultMeal(), date: AS ? AS.date : activeDate }); break;
+      case "lk-pick": if (LK) pickCand(Number(d.i)); break;
+      case "lk-more": if (LK) { LK.showAll = true; renderLookup(); } break;
+      case "lk-search": { const inp = $("#lkQuery"); if (LK && inp && inp.value.trim()) { LK.query = inp.value.trim(); LK.raw = LK.raw || ""; runLookup(); } break; }
+      case "lk-meal": if (LK) { LK.meal = d.meal; $("#lkMeals").innerHTML = mealChips(LK.meal, "lk-meal"); updateLookupDynamic(); } break;
+      case "lk-accept": lookupAccept(); break;
+      case "lk-manual": {
+        const nm = LK ? (LK.edit ? LK.edit.name : LK.query) : "";
+        const qq = LK ? LK.qty : 0, uu = LK ? LK.unit : "";
+        closeSheet("lookup");
+        openFoodForm({ name: nm, qty: qq || "", unit: uu });
+        break;
+      }
+      case "keys-save": {
+        setKeys({ gemini: ($("#stGem") || {}).value ? $("#stGem").value.trim() : "", usda: ($("#stUsda") || {}).value ? $("#stUsda").value.trim() : "", model: ($("#stModel") || {}).value ? $("#stModel").value.trim() : "" });
+        snack(hasAI() ? "AI coach on · Google search enabled" : "AI settings saved");
+        if (isOpen("coach")) renderCoach();
+        break;
+      }
+      case "ed-copy": {
+        if (!ED) break;
+        const l = state.logs.find(x => x.id === ED.id);
+        if (!l) break;
+        const qty = Number(ED.qty) > 0 ? Number(ED.qty) : l.qty;
+        const e = makeLog(ED.date, d.meal, l.name, l.ref, qty, ED.unit);
+        state.logs.push(e); save();
+        closeSheet("editor");
+        render();
+        snack("Copied " + shortName(l.name) + " to " + MEAL_LABEL[normMeal(d.meal)], "Undo", () => { removeLogs([e.id]); render(); });
+        break;
+      }
       case "nav": view = d.view; window.scrollTo(0, 0); render(); break;
       case "prev-day": activeDate = addDays(activeDate, -1); render(); break;
       case "next-day": activeDate = addDays(activeDate, 1); render(); break;
@@ -1513,6 +2084,7 @@
         const date = AS ? AS.date : activeDate;
         const e = quickAdd(d.name, Number(d.qty), d.unit, meal, date);
         if (e && AS) { el.classList.add("done"); el.innerHTML = I.check; renderAddFoot(); }
+        else if (e && el.closest("#coBody")) { el.disabled = true; el.innerHTML = I.check + "Added to " + MEAL_LABEL[normMeal(meal)]; }
         if (!AS) render();
         break;
       }
@@ -1613,12 +2185,33 @@
       if (p && p.item) { p.qty = isFinite(x) && x >= 0 ? x : 0; const m = calc(refOf(p.item), p.qty, p.unit); const sub = document.querySelector('[data-parsed-sub="' + i + '"]'); if (sub) sub.textContent = k(m.kcal) + " kcal · " + g(m.p) + "g P · " + g(m.c) + "g C · " + g(m.f) + "g F"; }
       return;
     }
-    if (t.dataset && t.dataset.gymW != null) { const x = parseFloat(t.value); state.gym.w[t.dataset.gymW] = isFinite(x) ? x : ""; save(); }
+    if (t.dataset && t.dataset.gymW != null) { const x = parseFloat(t.value); state.gym.w[t.dataset.gymW] = isFinite(x) ? x : ""; save(); return; }
+    if (LK && LK.edit && t.dataset && t.dataset.lkField != null && t.tagName !== "SELECT") {
+      const f = t.dataset.lkField;
+      if (f === "name") LK.edit.name = t.value;
+      else { const x = parseFloat(t.value); LK.edit[f] = isFinite(x) && x >= 0 ? x : 0; }
+      updateLookupDynamic();
+      return;
+    }
+    if (t.id === "lkEatQty" && LK && LK.edit) { const x = parseFloat(t.value); LK.eatQty = isFinite(x) && x >= 0 ? x : 0; LK.eatTouched = true; updateLookupDynamic(); }
   });
   document.addEventListener("change", ev => {
     const t = ev.target;
     if (t.id === "datePicker" && t.value) { activeDate = t.value; render(); }
     if (t.id === "edPin" && ED) { ED.pinNext = t.checked; }
+    if (LK && LK.edit && t.tagName === "SELECT" && t.dataset.lkField) {
+      const f = t.dataset.lkField;
+      if (f === "is_veg") LK.edit.is_veg = Number(t.value) === 0 ? 0 : 1;
+      else if (f === "base_unit") { LK.edit.base_unit = t.value; renderLkEat(); }
+      updateLookupDynamic();
+    }
+    if (t.id === "lkEatUnit" && LK && LK.edit) {
+      const e = LK.edit, prev = LK.eatUnit, nu = t.value;
+      if (nu === "serving" && prev !== "serving") LK.eatQty = 1;
+      else if (prev === "serving" && isMass(nu) && e.serving_g > 0) LK.eatQty = r1((Number(LK.eatQty) || 1) * e.serving_g);
+      LK.eatUnit = nu; LK.eatTouched = true;
+      renderLkEat(); updateLookupDynamic();
+    }
     if (t.id === "importFile" && t.files && t.files[0]) {
       const r = new FileReader();
       r.onload = () => mergeImport(String(r.result || ""));
@@ -1628,6 +2221,8 @@
   document.addEventListener("keydown", ev => {
     if (ev.key === "Escape" && sheets.length) closeSheet(sheets[sheets.length - 1].id);
     if (ev.key === "Enter" && ev.target.id === "edQty") { ev.preventDefault(); editorSave(); }
+    if (ev.key === "Enter" && ev.target.id === "coInput") { ev.preventDefault(); const v = ev.target.value; ev.target.value = ""; coachSend(v); }
+    if (ev.key === "Enter" && ev.target.id === "lkQuery") { ev.preventDefault(); const b = document.querySelector('[data-act="lk-search"]'); if (b) b.click(); }
     if (ev.key === "Enter" && ev.target.id === "addSearch" && AS && AS.parsed && looksLikeFreeText(AS.query)) {
       ev.preventDefault(); const btn = document.querySelector('[data-act="add-parsed"]'); if (btn) btn.click();
     }
@@ -1653,7 +2248,8 @@
     get state() { return state; }, T, sum, calc, dayLogs, mealLogs, addLog, removeLogs, learnedPortions, preferredQty,
     fitBudgetQty, hitProteinQty, historyDays, parseFreeText, findFood, doCopy, undoCopy, requestCopy, proteinSuggestions,
     lastMealBefore, setPin, mergeImport, syncMessage, unsyncedSummary, render, openAdd, openEditor, refOf, foodByName,
-    setActiveDate: d => { activeDate = d; render(); }, get activeDate() { return activeDate; }, PERSONAL
+    setActiveDate: d => { activeDate = d; render(); }, get activeDate() { return activeDate; }, PERSONAL,
+    openLookup, lookupOnline, lookupAccept, setKeys, get KEYS() { return KEYS; }, get LK() { return LK; }, openCoach, coachSend, get CO() { return CO; }, backupPayload, parseCoachReply
   };
 })();
 </script>
