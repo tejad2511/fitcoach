@@ -280,11 +280,13 @@
   details > summary::-webkit-details-marker { display: none; }
   .note { font-size: 13px; color: var(--fc-muted); background: var(--fc-chip); border-radius: 14px; padding: 10px 12px; margin: 8px 0; }
 
-  /* Snackbar */
-  .snackbar { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); transform: translate(-50%, 16px); width: calc(100% - 32px); max-width: 528px; background: var(--fc-inv-bg); color: var(--fc-inv-fg); border-radius: 12px; padding: 4px 4px 4px 16px; min-height: 48px; display: flex; align-items: center; gap: 8px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 200; box-shadow: 0 4px 16px rgba(0, 0, 0, .2); }
+  /* Snackbar (top banner so it never blocks bottom sheets or actions) */
+  .snackbar { position: fixed; left: 50%; top: calc(10px + env(safe-area-inset-top)); transform: translate(-50%, -16px); width: calc(100% - 28px); max-width: 528px; background: var(--fc-inv-bg); color: var(--fc-inv-fg); border-radius: 20px; padding: 3px 6px 3px 14px; min-height: 40px; display: flex; align-items: center; gap: 4px; font-size: 13px; opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 250; box-shadow: 0 4px 16px rgba(0, 0, 0, .2); }
   .snackbar.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
-  .snackbar .grow { padding: 8px 0; }
-  .snackbar button { color: var(--fc-inv-accent); font-weight: 500; padding: 10px 12px; border-radius: 10px; }
+  .snackbar .grow { padding: 6px 0; cursor: pointer; }
+  .snackbar button { color: var(--fc-inv-accent); font-weight: 500; padding: 6px 10px; border-radius: 14px; font-size: 13px; }
+  #snackClose { color: var(--fc-inv-fg); opacity: .7; width: 30px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; flex-shrink: 0; font-size: 15px; }
+  #snackClose:active { opacity: 1; background: rgba(255, 255, 255, .14); }
 
   @media (prefers-reduced-motion: reduce) {
     .sheet, .scrim, .snackbar, .bar > i, .nav-ic, .swipe-wrap .row, .swipe-bg { transition: none !important; }
@@ -317,6 +319,7 @@
 <div class="snackbar" id="snackbar" role="status" aria-live="polite">
   <div class="grow" id="snackText"></div>
   <button type="button" id="snackAction" hidden></button>
+  <button type="button" id="snackClose" aria-label="Dismiss">✕</button>
 </div>
 
 <script>
@@ -899,7 +902,9 @@
   // Snackbar
   // ====================================================================
   let snackTimer = null, snackFn = null;
-  function snack(msg, actionLabel, fn) {
+  function hideSnack() { clearTimeout(snackTimer); snackFn = null; const bar = $("#snackbar"); if (bar) bar.classList.remove("show"); }
+  function snack(msg, actionLabel, fn, opts) {
+    if (state.settings && state.settings.noToasts && !(opts && opts.force)) return;
     const bar = $("#snackbar");
     $("#snackText").textContent = msg;
     const btn = $("#snackAction");
@@ -907,7 +912,7 @@
     if (actionLabel && fn) { btn.textContent = actionLabel; btn.hidden = false; } else btn.hidden = true;
     bar.classList.add("show");
     clearTimeout(snackTimer);
-    snackTimer = setTimeout(() => { bar.classList.remove("show"); snackFn = null; }, 5000);
+    snackTimer = setTimeout(hideSnack, actionLabel && fn ? 3800 : 2600);
   }
 
   // ====================================================================
@@ -1582,6 +1587,8 @@
       '<button type="button" class="btn btn-primary" style="width:100%;margin-top:8px" data-act="settings-save">' + (onboarding ? "Start tracking" : "Save goals") + '</button>' +
       (onboarding ? '' :
         '<div id="cloudSettings">' + cloudSettingsHTML() + '</div>' +
+        '<div class="set-sec">Preferences</div>' +
+        '<label class="switch-row" style="margin-top:0;border-top:0;padding:8px 2px"><span class="row-main">Show toast notifications<div class="row-sub">Compact banner at the top when adding or removing items</div></span><input type="checkbox" id="stToasts"' + (!(state.settings && state.settings.noToasts) ? " checked" : "") + '></label>' +
         (PERSONAL ? '<div class="set-sec">FitCoach chat</div>' +
           '<button type="button" class="set-row" data-act="sync-chat"><div class="row-main">Save to FitCoach chat<div class="row-sub">' + (u.count ? u.count + ' change' + (u.count === 1 ? '' : 's') + ' only on this device — copy &amp; paste into chat' : 'Everything is saved') + '</div></div>' + I.copy + '</button>' +
           (scan ? '<div class="set-row" style="cursor:default"><div class="row-main">Latest InBody · ' + esc(niceDate(scan.scan_date, false)) + '<div class="row-sub">' + q1(scan.weight_kg) + ' kg · Muscle ' + q1(scan.smm_kg) + ' kg · Body fat ' + q1(scan.pbf_pct) + '% · Visceral ' + esc(scan.visceral_fat_level) + '</div></div></div>' : '')
@@ -2712,6 +2719,11 @@
     const t = ev.target;
     if (t.id === "datePicker" && t.value) { activeDate = t.value; render(); }
     if (t.id === "edPin" && ED) { ED.pinNext = t.checked; }
+    if (t.id === "stToasts") {
+      state.settings = { ...(state.settings || {}), noToasts: !t.checked };
+      save();
+      if (!t.checked) hideSnack();
+    }
     if (LK && LK.edit && t.tagName === "SELECT" && t.dataset.lkField) {
       const f = t.dataset.lkField;
       if (f === "is_veg") LK.edit.is_veg = Number(t.value) === 0 ? 0 : 1;
@@ -2741,7 +2753,9 @@
       ev.preventDefault(); const btn = document.querySelector('[data-act="add-parsed"]'); if (btn) btn.click();
     }
   });
-  $("#snackAction").addEventListener("click", () => { const f = snackFn; snackFn = null; $("#snackbar").classList.remove("show"); if (f) f(); });
+  $("#snackAction").addEventListener("click", () => { const f = snackFn; hideSnack(); if (f) f(); });
+  $("#snackClose").addEventListener("click", hideSnack);
+  $("#snackText").addEventListener("click", hideSnack);
 
   // Right-swipe on a logged item to remove it (touch + mouse)
   let SW = null, lastTouchAt = 0;
