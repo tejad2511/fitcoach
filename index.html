@@ -132,6 +132,21 @@
   .freq-chip .ic { color: var(--fc-primary); width: 15px; height: 15px; }
   .freq-chip .fq { color: var(--fc-muted); font-size: 12px; }
   .freq-chip:active { background: var(--fc-tonal); color: var(--fc-on-tonal); }
+  .wt-strip { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 11px 14px; border-radius: 20px; background: var(--fc-card); border: 1px solid var(--fc-line); margin-bottom: 12px; }
+  .wt-strip:active { background: var(--fc-chip); }
+  .wt-ic { width: 34px; height: 34px; border-radius: 50%; background: var(--fc-chip); color: var(--fc-primary); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .wt-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+  .wt-stat { background: var(--fc-chip); border-radius: 14px; padding: 10px 8px; text-align: center; font-variant-numeric: tabular-nums; }
+  .wt-stat b { display: block; font-size: 17px; font-weight: 500; line-height: 1.2; }
+  .wt-stat span { display: block; font-size: 11px; color: var(--fc-muted); margin-top: 2px; }
+  .wt-chart { background: var(--fc-chip); border-radius: 18px; padding: 10px 8px 6px; margin: 10px 0 4px; }
+  .wt-chart svg { width: 100%; height: auto; display: block; }
+  .wt-legend { display: flex; gap: 14px; justify-content: flex-end; font-size: 11px; color: var(--fc-muted); margin: 4px 4px 0; }
+  .wt-legend i { display: inline-block; width: 12px; height: 2px; vertical-align: 3px; margin-right: 4px; border-radius: 1px; }
+  .wt-form { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 10px; }
+  .wt-delta { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .wt-delta.down { color: var(--fc-ok); }
+  .wt-delta.up { color: var(--fc-err); }
   .snack-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .text-btn { color: var(--fc-primary); font-weight: 500; font-size: 14px; padding: 8px 10px; border-radius: 16px; display: inline-flex; align-items: center; gap: 6px; }
   .text-btn:active { background: var(--fc-chip); }
@@ -359,7 +374,8 @@
     spark: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>',
     trash: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
     send: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
-    coach: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>'
+    coach: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
+    scale: '<svg class="ic ic-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 10a4 4 0 0 1 8 0"/><path d="M12 10l2-2.5"/></svg>'
   };
 
   // ====================================================================
@@ -478,16 +494,23 @@
   }
   const caps = { ls: probe(() => window.localStorage), ss: probe(() => window.sessionStorage) };
 
-  function blank() { return { v: 1, savedAt: 0, settings: null, logs: [], foods: [], pins: [], hidden: [], gym: { w: {}, done: {}, day: "" }, delSrv: [], delIds: [] }; }
+  function blank() { return { v: 1, savedAt: 0, settings: null, logs: [], foods: [], pins: [], hidden: [], gym: { w: {}, done: {}, day: "" }, delSrv: [], delIds: [], weights: {}, delWeights: [] }; }
   function normalize(p) {
     const b = blank();
     if (!p || typeof p !== "object") return b;
-    ["logs", "foods", "pins", "hidden", "delSrv", "delIds"].forEach(key => { if (Array.isArray(p[key])) b[key] = p[key]; });
+    ["logs", "foods", "pins", "hidden", "delSrv", "delIds", "delWeights"].forEach(key => { if (Array.isArray(p[key])) b[key] = p[key]; });
     if (p.settings && typeof p.settings === "object") b.settings = p.settings;
     if (p.gym && typeof p.gym === "object") b.gym = { w: p.gym.w || {}, done: p.gym.done || {}, day: p.gym.day || "" };
+    if (p.weights && typeof p.weights === "object") {
+      Object.keys(p.weights).forEach(d => {
+        const x = Number(p.weights[d]);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(d) && isFinite(x) && x > 20 && x < 400) b.weights[d] = Math.round(x * 10) / 10;
+      });
+    }
     b.savedAt = Number(p.savedAt) || 0;
     b.logs = b.logs.filter(l => l && l.id && l.date && l.name && l.ref).map(l => ({ ...l, meal: normMeal(l.meal), qty: Number(l.qty) || 0 }));
     if (b.delIds.length > 300) b.delIds = b.delIds.slice(-300);
+    if (b.delWeights.length > 200) b.delWeights = b.delWeights.slice(-200);
     return b;
   }
   function readAll() {
@@ -559,6 +582,12 @@
       state.logs.push({ id: uid(), date: f.log_date, meal: normMeal(f.meal), name: f.item_name, qty: Number(f.qty) || 0, unit: f.unit || "g", ref: refForServer(f), srv: f.id, dirty: false, t: Date.parse(f.created_at || "") || f.id });
       linked.add(f.id);
     });
+    const delW = new Set(state.delWeights || []);
+    (DATA.inbody_scans || []).forEach(sc => {
+      if (sc && sc.scan_date && sc.weight_kg > 0 && state.weights[sc.scan_date] == null && !delW.has(sc.scan_date)) {
+        state.weights[sc.scan_date] = Math.round(Number(sc.weight_kg) * 10) / 10;
+      }
+    });
   }
   importServer();
   save(true);
@@ -629,6 +658,281 @@
       state.delIds = state.delIds.filter(id => id !== l.id);
     });
     save();
+  }
+
+  // ====================================================================
+  // Daily weight & historical trends
+  // ====================================================================
+  let WT = null; // weight sheet state
+  function weightEntries() {
+    return Object.entries(state.weights || {})
+      .filter(([d, v]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number(v) > 20 && Number(v) < 400)
+      .map(([date, kg]) => ({ date, kg: Math.round(Number(kg) * 10) / 10 }))
+      .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  }
+  function setWeight(date, kg) {
+    const v = Math.round(Number(kg) * 10) / 10;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || "")) || !isFinite(v) || v <= 20 || v >= 400) return null;
+    if (!state.weights || typeof state.weights !== "object") state.weights = {};
+    state.weights[date] = v;
+    state.delWeights = (state.delWeights || []).filter(d => d !== date);
+    save();
+    return v;
+  }
+  function removeWeight(date) {
+    if (!state.weights || state.weights[date] == null) return null;
+    const prev = state.weights[date];
+    delete state.weights[date];
+    if (!Array.isArray(state.delWeights)) state.delWeights = [];
+    if (!state.delWeights.includes(date)) state.delWeights.push(date);
+    if (state.delWeights.length > 200) state.delWeights = state.delWeights.slice(-200);
+    save();
+    return prev;
+  }
+  function rolling7Avg(entries, idx) {
+    const target = parseIso(entries[idx].date).getTime();
+    let sumKg = 0, cnt = 0;
+    for (let j = idx; j >= 0; j--) {
+      const diffDays = Math.round((target - parseIso(entries[j].date).getTime()) / 86400000);
+      if (diffDays > 6) break;
+      if (diffDays >= 0) { sumKg += entries[j].kg; cnt++; }
+    }
+    return cnt ? Math.round((sumKg / cnt) * 10) / 10 : entries[idx].kg;
+  }
+  function weightStats(entries, rangeDays) {
+    const list = entries || weightEntries();
+    if (!list.length) return { latest: null, avg7: null, delta: null, min: null, max: null, points: [], allCount: 0 };
+    const withAvg = list.map((e, i) => ({ ...e, avg: rolling7Avg(list, i) }));
+    const latest = withAvg[withAvg.length - 1];
+    let points = withAvg;
+    if (rangeDays > 0) {
+      const anchor = latest.date > todayIso() ? latest.date : todayIso();
+      const cutoff = addDays(anchor, -(rangeDays - 1));
+      points = withAvg.filter(p => p.date >= cutoff);
+    }
+    const delta = points.length >= 2 ? Math.round((points[points.length - 1].kg - points[0].kg) * 10) / 10 : null;
+    const vals = points.map(p => p.kg);
+    return {
+      latest,
+      avg7: latest.avg,
+      delta,
+      min: vals.length ? Math.min(...vals) : null,
+      max: vals.length ? Math.max(...vals) : null,
+      points,
+      allCount: withAvg.length
+    };
+  }
+  function fmtDelta(d) {
+    if (d == null) return "—";
+    if (Math.abs(d) < 0.05) return "0.0 kg";
+    return (d > 0 ? "+" : "−") + Math.abs(d).toFixed(1) + " kg";
+  }
+  function deltaCls(d) {
+    if (d == null || Math.abs(d) < 0.05) return "";
+    return d < 0 ? " down" : " up";
+  }
+  function axisDate(isoStr) {
+    return parseIso(isoStr).toLocaleDateString("en-US", { day: "numeric", month: "short" });
+  }
+  function weightChartSVG(entries, rangeDays, compact, selectedDate) {
+    const list = entries || weightEntries();
+    if (!list.length) {
+      return '<div class="wt-chart" style="padding:18px 12px;text-align:center"><div class="small muted">Log your first weigh-in to start seeing your trend.</div></div>';
+    }
+    const st = weightStats(list, rangeDays);
+    const pts = st.points;
+    if (!pts.length) {
+      return '<div class="wt-chart" style="padding:18px 12px;text-align:center"><div class="small muted">No weigh-ins in this range — try a wider range.</div></div>';
+    }
+    const W = 340, H = compact ? 104 : 165;
+    const padL = 40, padR = 14, padT = 14, padB = compact ? 22 : 26;
+    const plotW = W - padL - padR, plotH = H - padT - padB;
+    const allY = [];
+    pts.forEach(p => { allY.push(p.kg); if (pts.length >= 2) allY.push(p.avg); });
+    const rawMin = Math.min(...allY), rawMax = Math.max(...allY);
+    const span = rawMax - rawMin;
+    const padY = span < 1 ? 0.8 : span * 0.18;
+    const yMin = rawMin - padY, yMax = rawMax + padY;
+    const t0 = parseIso(pts[0].date).getTime();
+    const t1 = parseIso(pts[pts.length - 1].date).getTime();
+    const xOf = d => (pts.length === 1 || t1 === t0) ? (padL + plotW / 2) : (padL + ((parseIso(d).getTime() - t0) / (t1 - t0)) * plotW);
+    const yOf = v => padT + (1 - (v - yMin) / Math.max(0.01, yMax - yMin)) * plotH;
+    const gradId = compact ? "wtGradMini" : "wtGradFull";
+
+    let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Body weight trend chart">' +
+      '<defs><linearGradient id="' + gradId + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="var(--fc-primary)" stop-opacity="0.22"/>' +
+      '<stop offset="100%" stop-color="var(--fc-primary)" stop-opacity="0"/>' +
+      '</linearGradient></defs>';
+
+    // Horizontal gridlines & Y-axis labels
+    [0, 0.5, 1].forEach(f => {
+      const val = yMax - f * (yMax - yMin);
+      const y = (padT + f * plotH).toFixed(1);
+      svg += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="var(--fc-line)" stroke-width="1"/>';
+      svg += '<text x="' + (padL - 6) + '" y="' + (Number(y) + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="var(--fc-muted)">' + val.toFixed(1) + '</text>';
+    });
+
+    if (pts.length >= 2) {
+      const dailyPts = pts.map(p => xOf(p.date).toFixed(1) + "," + yOf(p.kg).toFixed(1));
+      const avgPts = pts.map(p => xOf(p.date).toFixed(1) + "," + yOf(p.avg).toFixed(1));
+      const baseY = (padT + plotH).toFixed(1);
+      const areaD = "M " + xOf(pts[0].date).toFixed(1) + "," + baseY + " L " + dailyPts.join(" L ") + " L " + xOf(pts[pts.length - 1].date).toFixed(1) + "," + baseY + " Z";
+      svg += '<path d="' + areaD + '" fill="url(#' + gradId + ')"/>';
+      svg += '<polyline points="' + dailyPts.join(" ") + '" fill="none" stroke="var(--fc-primary)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+      svg += '<polyline points="' + avgPts.join(" ") + '" fill="none" stroke="var(--fc-ok)" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+
+    // Data points
+    pts.forEach(p => {
+      const cx = xOf(p.date).toFixed(1), cy = yOf(p.kg).toFixed(1);
+      const sel = selectedDate && p.date === selectedDate;
+      const r = sel ? 5 : (compact ? 2.5 : (pts.length > 25 ? 2.6 : 3.6));
+      if (!compact) {
+        svg += '<g data-act="wt-pick" data-date="' + p.date + '" style="cursor:pointer">' +
+          '<circle cx="' + cx + '" cy="' + cy + '" r="11" fill="transparent"/>' +
+          (sel ? '<circle cx="' + cx + '" cy="' + cy + '" r="7.5" fill="var(--fc-primary)" fill-opacity="0.18"/>' : '') +
+          '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + (sel ? 'var(--fc-primary)' : 'var(--fc-card)') + '" stroke="var(--fc-primary)" stroke-width="2"/>' +
+          '</g>';
+      } else {
+        svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="var(--fc-primary)"/>';
+      }
+    });
+
+    if (pts.length === 1) {
+      const cx = xOf(pts[0].date).toFixed(1), cy = yOf(pts[0].kg);
+      svg += '<text x="' + cx + '" y="' + (cy - 10).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="500" fill="var(--fc-fg)">' + pts[0].kg.toFixed(1) + ' kg</text>';
+    }
+
+    // X-axis date labels
+    const labelY = (H - 6).toFixed(1);
+    if (pts.length === 1) {
+      svg += '<text x="' + (padL + plotW / 2).toFixed(1) + '" y="' + labelY + '" text-anchor="middle" font-size="10" fill="var(--fc-muted)">' + esc(axisDate(pts[0].date)) + '</text>';
+    } else {
+      svg += '<text x="' + padL + '" y="' + labelY + '" text-anchor="start" font-size="10" fill="var(--fc-muted)">' + esc(axisDate(pts[0].date)) + '</text>';
+      if (pts.length >= 3) {
+        const mid = pts[Math.floor(pts.length / 2)];
+        svg += '<text x="' + xOf(mid.date).toFixed(1) + '" y="' + labelY + '" text-anchor="middle" font-size="10" fill="var(--fc-muted)">' + esc(axisDate(mid.date)) + '</text>';
+      }
+      svg += '<text x="' + (W - padR) + '" y="' + labelY + '" text-anchor="end" font-size="10" fill="var(--fc-muted)">' + esc(axisDate(pts[pts.length - 1].date)) + '</text>';
+    }
+    svg += '</svg>';
+
+    const legend = compact ? "" :
+      '<div class="wt-legend"><span><i style="background:var(--fc-primary)"></i>Daily</span>' +
+      (pts.length >= 2 ? '<span><i style="border-top:2px dashed var(--fc-ok);height:0"></i>7-day avg</span>' : '<span>Add another day for trend line</span>') +
+      '</div>';
+    return '<div class="wt-chart" id="' + (compact ? "wtChartMini" : "wtChart") + '">' + svg + legend + '</div>';
+  }
+  function weightStripHTML() {
+    const entries = weightEntries();
+    const cur = state.weights && state.weights[activeDate] != null ? Number(state.weights[activeDate]) : null;
+    const st30 = weightStats(entries, 30);
+    const st = st30.points.length >= 2 ? st30 : weightStats(entries, 0);
+    let title = "", sub = "", end = "";
+    if (cur != null) {
+      title = 'Weight · <b>' + cur.toFixed(1) + ' kg</b>';
+      const parts = [];
+      if (st.avg7 != null) parts.push('7d avg ' + st.avg7.toFixed(1) + ' kg');
+      if (st.delta != null) parts.push('<span class="wt-delta' + deltaCls(st.delta) + '">' + fmtDelta(st.delta) + '</span>');
+      sub = parts.join(' · ') || 'Tap for history & trends';
+      end = '<span class="small muted">Trends</span>' + I.fwd;
+    } else if (st.latest) {
+      title = 'Weight <span class="row-sub">· Last ' + st.latest.kg.toFixed(1) + ' kg (' + esc(shortDay(st.latest.date)) + ')</span>';
+      sub = '7d avg ' + st.avg7.toFixed(1) + ' kg · Tap to log for ' + esc(activeDate === todayIso() ? 'today' : shortDay(activeDate));
+      end = '<span class="btn btn-tonal sm" style="height:30px;padding:0 12px;font-size:13px;pointer-events:none">Log</span>';
+    } else {
+      title = 'Daily weight';
+      sub = 'Tap to log weight & see trends';
+      end = '<span class="btn btn-tonal sm" style="height:30px;padding:0 12px;font-size:13px;pointer-events:none">Log</span>';
+    }
+    return '<button type="button" class="wt-strip" id="weightStrip" data-act="open-weight" data-date="' + activeDate + '">' +
+      '<span class="wt-ic">' + I.scale + '</span>' +
+      '<span class="row-main"><span class="row-name" style="display:block">' + title + '</span>' +
+      '<span class="row-sub" style="display:block">' + sub + '</span></span>' +
+      end + '</button>';
+  }
+  function histWeightCardHTML() {
+    const entries = weightEntries();
+    const st30 = weightStats(entries, 30);
+    const useRange = st30.points.length ? 30 : 0;
+    const st = useRange === 30 ? st30 : weightStats(entries, 0);
+    const rangeLabel = useRange === 30 ? "30D" : "All";
+    let body = "";
+    if (!entries.length) {
+      body = '<div class="small muted" style="margin-top:8px">Log your daily weight to see a smoothed 7-day trend alongside your meals.</div>';
+    } else {
+      body = '<div class="wt-stats" style="margin:10px 0 4px">' +
+        '<div class="wt-stat"><b>' + st.latest.kg.toFixed(1) + ' kg</b><span>Latest</span></div>' +
+        '<div class="wt-stat"><b>' + st.avg7.toFixed(1) + ' kg</b><span>7-day avg</span></div>' +
+        '<div class="wt-stat"><b class="wt-delta' + deltaCls(st.delta) + '" style="font-size:17px">' + fmtDelta(st.delta) + '</b><span>' + rangeLabel + ' change</span></div>' +
+        '</div>' + weightChartSVG(entries, useRange, true);
+    }
+    return '<div class="card" id="histWeightCard"><div class="meal-h"><div><div class="meal-name">Weight trend</div>' +
+      '<div class="meal-meta">' + (entries.length ? entries.length + ' weigh-in' + (entries.length === 1 ? '' : 's') + ' · ' + (useRange === 30 ? 'last 30 days' : 'all time') : 'Daily body weight') + '</div></div>' +
+      '<button type="button" class="btn btn-tonal sm" style="white-space:nowrap;flex-shrink:0" data-act="open-weight" data-date="' + activeDate + '">' + (entries.length ? 'Log / View' : 'Log') + '</button></div>' +
+      body + '</div>';
+  }
+  function openWeightSheet(date) {
+    const entries = weightEntries();
+    const st30 = weightStats(entries, 30);
+    const defaultRange = (entries.length && !st30.points.length) ? 0 : 30;
+    const html = sheetHead("Weight &amp; trends", "weight") + '<div class="sheet-body" id="wtBody"></div>';
+    openSheet("weight", html, { tall: true, onClose: () => { WT = null; } });
+    WT = { date: /^\d{4}-\d{2}-\d{2}$/.test(String(date || "")) ? date : activeDate, range: defaultRange };
+    renderWeightSheet();
+  }
+  function renderWeightSheet() {
+    if (!WT) return;
+    const box = $("#wtBody");
+    if (!box) return;
+    const entries = weightEntries();
+    const cur = state.weights && state.weights[WT.date] != null ? Number(state.weights[WT.date]) : null;
+    const latest = entries.length ? entries[entries.length - 1] : null;
+    const st = weightStats(entries, WT.range);
+    const rangeLabel = WT.range === 0 ? "All" : WT.range + "D";
+    const ranges = [[14, "14D"], [30, "30D"], [90, "90D"], [0, "All"]];
+
+    let html = '<div class="wt-form">' +
+      '<label class="field" style="flex:1;min-width:0;margin:0"><span>Date</span><input id="wtDate" type="date" value="' + WT.date + '"></label>' +
+      '<label class="field" style="width:98px;flex-shrink:0;margin:0"><span>Weight (kg)</span><input id="wtVal" inputmode="decimal" value="' + (cur != null ? cur.toFixed(1) : "") + '" placeholder="' + (latest ? latest.kg.toFixed(1) : "75.0") + '" autocomplete="off"></label>' +
+      '<button type="button" class="btn btn-primary" style="height:44px;padding:0 16px;flex-shrink:0" data-act="wt-save">Save</button>' +
+      '</div>';
+
+    if (cur != null) {
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;margin:-4px 0 8px">' +
+        '<span class="small muted">Saved for ' + esc(niceDate(WT.date)) + ': <b>' + cur.toFixed(1) + ' kg</b></span>' +
+        '<button type="button" class="text-btn btn-danger" style="padding:4px 8px;font-size:13px" data-act="wt-del" data-date="' + WT.date + '">Remove</button></div>';
+    }
+
+    html += '<div class="chips" style="margin:6px 0 2px">' +
+      ranges.map(r => '<button type="button" class="chip" data-act="wt-range" data-range="' + r[0] + '" aria-pressed="' + (WT.range === r[0]) + '">' + r[1] + '</button>').join("") +
+      '</div>';
+
+    html += '<div class="wt-stats">' +
+      '<div class="wt-stat"><b>' + (st.latest ? st.latest.kg.toFixed(1) + ' kg' : '—') + '</b><span>Latest</span></div>' +
+      '<div class="wt-stat"><b>' + (st.avg7 != null ? st.avg7.toFixed(1) + ' kg' : '—') + '</b><span>7-day avg</span></div>' +
+      '<div class="wt-stat"><b class="wt-delta' + deltaCls(st.delta) + '" style="font-size:17px">' + fmtDelta(st.delta) + '</b><span>' + rangeLabel + ' change</span></div>' +
+      '</div>';
+
+    html += weightChartSVG(entries, WT.range, false, WT.date);
+
+    if (entries.length) {
+      html += '<div class="sec-label" style="margin-top:14px">History · ' + entries.length + ' weigh-in' + (entries.length === 1 ? '' : 's') + '</div>';
+      const rev = entries.slice().reverse();
+      html += rev.map((e, idx) => {
+        const prev = rev[idx + 1];
+        const diff = prev ? Math.round((e.kg - prev.kg) * 10) / 10 : null;
+        const active = e.date === WT.date;
+        return '<div class="prow" data-wt-row="' + e.date + '">' +
+          '<button type="button" class="prow-main" data-act="wt-pick" data-date="' + e.date + '">' +
+          '<div class="row-name">' + esc(niceDate(e.date)) + (active ? '<span class="pin-badge">SELECTED</span>' : '') + '</div>' +
+          '<div class="row-sub">' + esc(e.date) + (diff != null ? ' · <span class="wt-delta' + deltaCls(diff) + '">' + fmtDelta(diff) + '</span>' : '') + '</div></button>' +
+          '<div class="row-end" style="margin-right:4px"><b>' + e.kg.toFixed(1) + '</b> <span class="row-sub">kg</span></div>' +
+          '<button type="button" class="xbtn" data-act="wt-del" data-date="' + e.date + '" aria-label="Remove weigh-in for ' + e.date + '">' + I.close + '</button></div>';
+      }).join("");
+    }
+    box.innerHTML = html;
   }
 
   // ====================================================================
@@ -1086,7 +1390,7 @@
   function renderToday() {
     const t = T();
     const tot = sum(dayLogs(activeDate));
-    let html = heroHTML(tot, t) + planHTML(tot, t);
+    let html = heroHTML(tot, t) + weightStripHTML() + planHTML(tot, t);
     if (!dayLogs(activeDate).length && state.logs.some(l => l.date !== activeDate)) {
       html += '<button type="button" class="repeat" style="margin:0 0 12px;background:var(--fc-card);border:1px solid var(--fc-line)" data-act="nav" data-view="history" id="repeatDayEntry">' +
         '<span class="repeat-ic" style="background:var(--fc-tonal);color:var(--fc-on-tonal)">' + I.history.replace('class="ic"', 'class="ic ic-sm"') + '</span>' +
@@ -1119,6 +1423,8 @@
   function renderHistoryList() {
     const days = historyDays(histQuery).slice(0, 90);
     const q = histQuery.trim();
+    const hw = $("#histWeight");
+    if (hw) hw.innerHTML = q ? "" : histWeightCardHTML();
     const target = niceDate(activeDate);
     if (!days.length) {
       $("#histList").innerHTML = '<div class="empty">' + (q ? 'No day with “' + esc(q) + '” yet.' : 'Days you log will show up here, ready to copy.') + '</div>';
@@ -1126,6 +1432,7 @@
     }
     $("#histList").innerHTML = days.map(d => {
       const same = d.date === activeDate;
+      const w = state.weights && state.weights[d.date] != null ? Number(state.weights[d.date]) : null;
       const meals = MEALS.map(m => {
         const items = d.logs.filter(l => l.meal === m).sort((a, b) => (a.t || 0) - (b.t || 0));
         if (!items.length) return "";
@@ -1136,7 +1443,7 @@
           '<span class="dm-k">' + k(ms.kcal) + '</span><span class="dm-ic">' + I.copy + '</span></button>';
       }).join("");
       return '<div class="card day" data-day="' + d.date + '"><div class="day-h"><button type="button" style="text-align:left" data-act="hist-open" data-date="' + d.date + '"><div class="day-name">' + esc(niceDate(d.date)) + '</div>' +
-        '<div class="small muted num">' + k(d.tot.kcal) + ' kcal · ' + g(d.tot.p) + 'g protein</div></button>' +
+        '<div class="small muted num">' + k(d.tot.kcal) + ' kcal · ' + g(d.tot.p) + 'g protein' + (w != null ? ' · ' + w.toFixed(1) + ' kg' : '') + '</div></button>' +
         (same ? '<span class="small muted">Viewing</span>' : '<button type="button" class="btn btn-tonal sm" data-act="hist-copy-day" data-date="' + d.date + '">' + I.copy + 'Copy to ' + esc(target) + '</button>') +
         '</div><div>' + meals + '</div></div>';
     }).join("");
@@ -1145,7 +1452,7 @@
     const el = $("#view-history");
     if (!el.dataset.ready) {
       el.innerHTML = '<div class="view-head"><p>You probably ate it before. Find the day, tap a meal (or the whole day) to copy it.</p></div>' +
-        '<div class="search">' + I.search + '<input id="histSearch" type="search" placeholder="Find a day by food, e.g. rajma" autocomplete="off" enterkeyhint="search"></div><div id="histList"></div>';
+        '<div class="search">' + I.search + '<input id="histSearch" type="search" placeholder="Find a day by food, e.g. rajma" autocomplete="off" enterkeyhint="search"></div><div id="histWeight"></div><div id="histList"></div>';
       el.dataset.ready = "1";
     }
     $("#histSearch").value = histQuery;
@@ -1663,7 +1970,8 @@
     let parsed;
     try { parsed = typeof raw === "string" ? JSON.parse(raw) : raw; } catch (e) { snack("That doesn’t look like a FitCoach backup"); return false; }
     const inc = normalize(parsed && parsed.state ? parsed.state : parsed);
-    if (!inc.logs.length && !inc.foods.length && !inc.settings) { snack("Backup is empty or invalid"); return false; }
+    const incWKeys = Object.keys(inc.weights || {});
+    if (!inc.logs.length && !inc.foods.length && !inc.settings && !incWKeys.length) { snack("Backup is empty or invalid"); return false; }
     const ids = new Set(state.logs.map(l => l.id));
     inc.logs.forEach(l => { if (!ids.has(l.id)) state.logs.push(l); });
     const fn = new Set(inc.foods.map(f => f.name.toLowerCase()));
@@ -1673,10 +1981,18 @@
     state.gym.w = { ...state.gym.w, ...inc.gym.w };
     Object.keys(inc.gym.done).forEach(d => { state.gym.done[d] = { ...(state.gym.done[d] || {}), ...inc.gym.done[d] }; });
     inc.delSrv.forEach(id => { if (!state.delSrv.includes(id)) state.delSrv.push(id); });
+    if (!state.weights || typeof state.weights !== "object") state.weights = {};
+    incWKeys.forEach(d => {
+      state.weights[d] = inc.weights[d];
+      state.delWeights = (state.delWeights || []).filter(x => x !== d);
+    });
+    (inc.delWeights || []).forEach(d => { if (state.weights[d] == null && !state.delWeights.includes(d)) state.delWeights.push(d); });
+    if (state.delWeights.length > 200) state.delWeights = state.delWeights.slice(-200);
+    refreshCatalogueRefs();
     save();
     closeSheet("settings");
     render();
-    snack("Restored " + inc.logs.length + " entries");
+    snack("Restored " + inc.logs.length + " entries" + (incWKeys.length ? " · " + incWKeys.length + " weigh-ins" : ""));
     return true;
   }
 
@@ -2119,7 +2435,9 @@
     let tip = avgP < t.protein * 0.9 ? "Biggest win: add one protein item (eggs, paneer, whey, chicken) to the meal where you eat least protein." :
       avgK > t.kcal * 1.05 ? "Calories are running high — trim oils/rice portions first; keep protein." :
       avgF < t.fiber * 0.8 ? "Protein & calories look good — push fiber with dal, oats, veggies or fruit." : "Great consistency — keep repeating what works.";
-    return "Last 7 days (" + days.length + " logged):<ul><li>Avg <b>" + k(avgK) + " kcal</b> vs " + k(t.kcal) + " goal</li><li>Avg <b>" + g(avgP) + " g protein</b> vs " + g(t.protein) + " g</li><li>Protein hit on " + hitP + "/" + days.length + " days · on budget " + inK + "/" + days.length + "</li></ul>" + tip;
+    const wst = weightStats(weightEntries(), 30);
+    const wLi = wst.latest ? "<li>Weight: <b>" + wst.latest.kg.toFixed(1) + " kg</b> (7d avg " + wst.avg7.toFixed(1) + " kg" + (wst.delta != null ? " · " + fmtDelta(wst.delta) : "") + ")</li>" : "";
+    return "Last 7 days (" + days.length + " logged):<ul><li>Avg <b>" + k(avgK) + " kcal</b> vs " + k(t.kcal) + " goal</li><li>Avg <b>" + g(avgP) + " g protein</b> vs " + g(t.protein) + " g</li><li>Protein hit on " + hitP + "/" + days.length + " days · on budget " + inK + "/" + days.length + "</li>" + wLi + "</ul>" + tip;
   }
   function localAnswer(text) {
     if (/week|progress|trend|how (am|was|did|is)/i.test(text)) return { html: weekSummaryHTML() };
@@ -2140,17 +2458,20 @@
     for (let i = 1; i <= 7; i++) { const dd = addDays(d, -i); const ll = dayLogs(dd); if (ll.length) { const x = sum(ll); wk.push(dd + ": " + k(x.kcal) + " kcal, " + g(x.p) + " g P"); } }
     const portions = learnedPortions(null).slice(0, 15).map(gr => gr.name + " " + qtyLabel(gr.qty, gr.unit)).join("; ");
     const names = allFoods().map(f => f.name).slice(0, 220).join("; ");
+    const wst = weightStats(weightEntries(), 30);
+    const weightLine = wst.latest ? "Body weight: latest " + wst.latest.kg.toFixed(1) + " kg (" + wst.latest.date + "), 7-day avg " + wst.avg7.toFixed(1) + " kg" + (wst.delta != null ? ", 30-day change " + fmtDelta(wst.delta) : "") + "." : "";
     return [
       "You are FitCoach, a friendly, concise nutrition and gym coach inside a calorie-tracking app. Reply in at most 120 words with short bullets. Food weights the user mentions are RAW/dry unless they say cooked. Use Google Search for nutrition facts you are unsure of; prefer IFCT 2017, USDA or brand labels.",
       "Daily targets: " + t.kcal + " kcal, protein " + t.protein + " g, carbs " + t.carbs + " g, fat " + t.fat + " g, fiber " + t.fiber + " g.",
       "Date: " + d + ". Logged so far: " + k(s.kcal) + " kcal, P " + g(s.p) + " g, C " + g(s.c) + " g, F " + g(s.f) + " g, fiber " + g(s.fib) + " g. Remaining: " + k(t.kcal - s.kcal) + " kcal, " + g(t.protein - s.p) + " g protein.",
+      weightLine,
       "Meals on this date:\n" + meals,
       "Previous 7 days: " + (wk.join("; ") || "none"),
       "User's usual portions: " + (portions || "none yet"),
       "Foods in the user's list: " + names,
       "When you suggest specific foods from that list, end your reply with a fenced block exactly like:\n```add\n[{\"name\":\"<exact name from list>\",\"qty\":<number>,\"unit\":\"g\"}]\n```",
       "If the user asks about a food that is not in the list, end with:\n```lookup\n<food name>\n```"
-    ].join("\n\n");
+    ].filter(Boolean).join("\n\n");
   }
   function parseCoachReply(raw) {
     const adds = [], lookups = [];
@@ -2267,7 +2588,7 @@
     return (out.apiKey && out.projectId) ? out : null;
   }
   function stateHasData(st) {
-    return !!(st && (st.logs.length || st.foods.length || st.pins.length || (st.settings && st.settings.onboarded)));
+    return !!(st && (st.logs.length || st.foods.length || st.pins.length || Object.keys(st.weights || {}).length || (st.settings && st.settings.onboarded)));
   }
   function mergeStates(localRaw, remoteRaw) {
     const loc = normalize(localRaw), rem = normalize(remoteRaw);
@@ -2288,6 +2609,11 @@
     newer.pins.forEach(p => pinMap.set(String(p.name).toLowerCase() + "|" + (p.meal || ""), p));
     const hidden = Array.from(new Set([...(older.hidden || []), ...(newer.hidden || [])]));
     const delSrv = Array.from(new Set([...(older.delSrv || []), ...(newer.delSrv || [])]));
+    const delWeights = Array.from(new Set([...(older.delWeights || []), ...(newer.delWeights || [])])).slice(-200);
+    const delWSet = new Set(delWeights);
+    const weights = {};
+    Object.entries(older.weights || {}).forEach(([d, v]) => { if (!delWSet.has(d)) weights[d] = v; });
+    Object.entries(newer.weights || {}).forEach(([d, v]) => { if (!delWSet.has(d)) weights[d] = v; });
     const settings = (older.settings || newer.settings) ? { ...(older.settings || {}), ...(newer.settings || {}) } : null;
     const gymDone = { ...(older.gym.done || {}) };
     Object.keys(newer.gym.done || {}).forEach(d => { gymDone[d] = { ...(gymDone[d] || {}), ...(newer.gym.done[d] || {}) }; });
@@ -2295,7 +2621,7 @@
     return normalize({
       v: 1, savedAt: Math.max(loc.savedAt, rem.savedAt, Date.now()), settings,
       logs: Array.from(logMap.values()), foods: Array.from(foodMap.values()), pins: Array.from(pinMap.values()),
-      hidden, gym, delSrv, delIds
+      hidden, gym, delSrv, delIds, weights, delWeights
     });
   }
   async function loadFirebaseSDK() {
@@ -2711,8 +3037,47 @@
         save(); renderGym();
         break;
       }
+      case "open-weight": openWeightSheet(d.date || activeDate); break;
+      case "wt-save": saveWeightFromSheet(); break;
+      case "wt-del": {
+        const dt = d.date || (WT && WT.date);
+        if (!dt) break;
+        const prev = removeWeight(dt);
+        if (prev != null) {
+          if (WT) renderWeightSheet();
+          render();
+          snack("Removed " + prev.toFixed(1) + " kg (" + shortDay(dt) + ")", "Undo", () => {
+            setWeight(dt, prev);
+            if (WT) renderWeightSheet();
+            render();
+          });
+        }
+        break;
+      }
+      case "wt-range": if (WT) { WT.range = Number(d.range) || 0; renderWeightSheet(); } break;
+      case "wt-pick": if (WT && d.date) { WT.date = d.date; renderWeightSheet(); const inp = $("#wtVal"); if (inp) { inp.focus(); inp.select(); } } break;
     }
   });
+
+  function saveWeightFromSheet() {
+    if (!WT) return;
+    const dt = ($("#wtDate") || {}).value || WT.date;
+    const raw = ($("#wtVal") || {}).value;
+    const val = parseFloat(String(raw || "").replace(",", "."));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dt)) { snack("Pick a valid date"); return; }
+    if (!isFinite(val) || val <= 20 || val >= 400) { snack("Enter weight in kg (e.g. 82.5)"); return; }
+    const saved = setWeight(dt, val);
+    if (saved == null) return;
+    WT.date = dt;
+    // If saved date is outside current narrow range, widen so user sees their point
+    if (WT.range > 0) {
+      const st = weightStats(weightEntries(), WT.range);
+      if (!st.points.some(p => p.date === dt)) WT.range = 0;
+    }
+    renderWeightSheet();
+    render();
+    snack("Saved " + saved.toFixed(1) + " kg · " + niceDate(dt));
+  }
 
   document.addEventListener("input", ev => {
     const t = ev.target;
@@ -2738,6 +3103,7 @@
   document.addEventListener("change", ev => {
     const t = ev.target;
     if (t.id === "datePicker" && t.value) { activeDate = t.value; render(); }
+    if (t.id === "wtDate" && t.value && WT) { WT.date = t.value; renderWeightSheet(); }
     if (t.id === "edPin" && ED) { ED.pinNext = t.checked; }
     if (t.id === "stToasts") {
       state.settings = { ...(state.settings || {}), noToasts: !t.checked };
@@ -2766,6 +3132,7 @@
   document.addEventListener("keydown", ev => {
     if (ev.key === "Escape" && sheets.length) closeSheet(sheets[sheets.length - 1].id);
     if (ev.key === "Enter" && ev.target.id === "edQty") { ev.preventDefault(); editorSave(); }
+    if (ev.key === "Enter" && ev.target.id === "wtVal") { ev.preventDefault(); saveWeightFromSheet(); }
     if (ev.key === "Enter" && (ev.target.id === "auPass" || ev.target.id === "auEmail")) { ev.preventDefault(); authWithEmail(); }
     if (ev.key === "Enter" && ev.target.id === "coInput") { ev.preventDefault(); const v = ev.target.value; ev.target.value = ""; coachSend(v); }
     if (ev.key === "Enter" && ev.target.id === "lkQuery") { ev.preventDefault(); const b = document.querySelector('[data-act="lk-search"]'); if (b) b.click(); }
@@ -2873,7 +3240,8 @@
     lastMealBefore, setPin, mergeImport, syncMessage, unsyncedSummary, render, openAdd, openEditor, refOf, foodByName,
     setActiveDate: d => { activeDate = d; render(); }, get activeDate() { return activeDate; }, PERSONAL,
     openLookup, lookupOnline, lookupAccept, setKeys, get KEYS() { return KEYS; }, get LK() { return LK; }, openCoach, coachSend, get CO() { return CO; }, backupPayload, parseCoachReply,
-    FB, openAuthSheet, mergeStates, parseFbConfigText, initCloud, pullAndMergeCloud, pushCloud, authSignOut, mealFrequent
+    FB, openAuthSheet, mergeStates, parseFbConfigText, initCloud, pullAndMergeCloud, pushCloud, authSignOut, mealFrequent,
+    setWeight, removeWeight, weightEntries, weightStats, rolling7Avg, openWeightSheet, get WT() { return WT; }
   };
 })();
 </script>
