@@ -644,9 +644,15 @@
     const pick = (key, pk, def) => { const v = Number(s[key]); if (v > 0) return v; const pv = Number(prof[pk]); return pv > 0 ? pv : def; };
     return { kcal: pick("kcal", "calories", 2000), protein: pick("protein", "protein_g", 120), carbs: pick("carbs", "carbs_g", 245), fat: pick("fat", "fat_g", 60), fiber: pick("fiber", "fiber_g", 30), name: s.name || "" };
   }
+  const PT = { members: [], unsub: null, sheetDate: null };
   function allFoods() {
     const m = new Map();
     (PERSONAL ? DATA.catalogue : STARTER).forEach(i => m.set(i.name.toLowerCase(), i));
+    (PT.members || []).forEach(p => {
+      (p.foods || []).forEach(i => {
+        if (i && i.name) m.set(String(i.name).toLowerCase(), { ...i, _custom: true, _sharedBy: p.displayName || p.username || "Partner" });
+      });
+    });
     state.foods.forEach(i => m.set(i.name.toLowerCase(), { ...i, _custom: true }));
     return Array.from(m.values()).sort((a, b) => a.name.localeCompare(b.name));
   }
@@ -1507,12 +1513,15 @@
   // ====================================================================
   // Render: Foods
   // ====================================================================
-  const FOOD_FILTERS = [["all", "All"], ["mine", "My portions"], ["protein", "High protein"], ["grains", "Grains"], ["veg", "Veg & fruit"], ["snacks", "Snacks"], ["custom", "Added by me"]];
+  const FOOD_FILTERS = [["all", "All"], ["mine", "My portions"], ["protein", "High protein"], ["grains", "Grains"], ["veg", "Veg & fruit"], ["snacks", "Snacks"], ["custom", "Added"]];
   function foodRowHTML(item, extra) {
     const pq = preferredQty(item);
     const m = calc(refOf(item), pq.qty, pq.unit);
+    const badge = pq.source !== "catalogue"
+      ? '<span class="pin-badge">' + (pq.source === "pinned" ? "MY PORTION" : "USUAL") + '</span>'
+      : (item._sharedBy ? '<span class="pin-badge">BY ' + esc(String(item._sharedBy).toUpperCase()) + '</span>' : '');
     return '<div class="prow"><button type="button" class="prow-main" data-act="open-item" data-name="' + esc(item.name) + '">' +
-      '<div class="row-name">' + esc(item.name) + (pq.source !== "catalogue" ? '<span class="pin-badge">' + (pq.source === "pinned" ? "MY PORTION" : "USUAL") + '</span>' : "") + '</div>' +
+      '<div class="row-name">' + esc(item.name) + badge + '</div>' +
       '<div class="row-sub">' + esc(qtyLabel(pq.qty, pq.unit)) + ' · ' + k(m.kcal) + ' kcal · ' + g(m.p) + 'g P</div></button>' +
       (extra || "") +
       '<button type="button" class="plus" data-act="quick-add" data-name="' + esc(item.name) + '" data-qty="' + pq.qty + '" data-unit="' + esc(pq.unit) + '" aria-label="Add ' + esc(item.name) + '">' + I.plus + '</button></div>';
@@ -2665,10 +2674,24 @@
   // Cloud sync & sign-in (Firebase Auth + Firestore)
   // ====================================================================
   const FB_CFG_LS = "fitcoach_fb_cfg_v1";
+  const PT_CACHE_PREFIX = "fitcoach_pt_v1_";
   const USER_DOMAIN = "fitcoach.app";
   const FB = { ready: false, authReady: false, authorized: false, user: null, status: "idle", lastSync: 0, err: "", gateErr: "", timer: null, auth: null, db: null, mod: null, busy: false, initP: null };
-  const PT = { members: [], unsub: null, sheetDate: null };
 
+  function loadPartnerCache(uidStr) {
+    if (!caps.ls || !uidStr) return;
+    try {
+      const raw = localStorage.getItem(PT_CACHE_PREFIX + uidStr);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) PT.members = arr;
+      }
+    } catch (e) {}
+  }
+  function savePartnerCache(uidStr) {
+    if (!caps.ls || !uidStr) return;
+    try { localStorage.setItem(PT_CACHE_PREFIX + uidStr, JSON.stringify(PT.members || [])); } catch (e) {}
+  }
   function titleCase(s) { s = String(s || "").trim(); return s ? s.charAt(0).toUpperCase() + s.slice(1) : ""; }
   function usernameToEmail(raw) {
     let s = String(raw || "").trim().toLowerCase();
@@ -2753,7 +2776,7 @@
     });
   }
 
-  // ---- Partner shared daily baseline charts ----
+  // ---- Partner shared daily baseline charts & shared catalogue ----
   function buildPartnerSnapshot() {
     if (!FB.user) return null;
     const minDate = addDays(todayIso(), -14);
@@ -2772,7 +2795,13 @@
         t: l.t || 0
       });
     });
-    return { uid: FB.user.uid, username: displayUsername(FB.user), displayName: myDisplayName(), updatedAt: Date.now(), days };
+    const foods = (state.foods || []).filter(f => f && f.name).map(f => ({
+      name: String(f.name).trim(), aliases: f.aliases || "", category: f.category || "Added by me",
+      is_veg: Number(f.is_veg) === 0 ? 0 : 1, base_qty: Number(f.base_qty) || 100, base_unit: normUnit(f.base_unit || "g"),
+      kcal: Number(f.kcal) || 0, protein_g: Number(f.protein_g) || 0, carbs_g: Number(f.carbs_g) || 0,
+      fat_g: Number(f.fat_g) || 0, fiber_g: Number(f.fiber_g) || 0, source: f.source || "", url: f.url || "", added: f.added || ""
+    }));
+    return { uid: FB.user.uid, username: displayUsername(FB.user), displayName: myDisplayName(), updatedAt: Date.now(), days, foods };
   }
   async function publishPartnerChart() {
     if (!FB.user || !FB.authorized || !FB.db || !FB.mod) return;
@@ -2795,18 +2824,23 @@
       try { parsed = raw.chartJson ? JSON.parse(raw.chartJson) : raw; } catch (e) { parsed = raw; }
       if (!parsed || typeof parsed !== "object") return;
       const days = parsed.days && typeof parsed.days === "object" ? parsed.days : {};
+      const foods = Array.isArray(parsed.foods) ? parsed.foods.filter(f => f && f.name) : [];
       out.push({
         uid: id,
         username: parsed.username || raw.username || "partner",
         displayName: parsed.displayName || raw.displayName || titleCase(parsed.username || "Partner"),
         updatedAt: Number(parsed.updatedAt || raw.updatedAt) || 0,
-        days
+        days,
+        foods
       });
     });
     PT.members = out.sort((a, b) => b.updatedAt - a.updatedAt);
+    if (myUid) savePartnerCache(myUid);
+    if (refreshCatalogueRefs()) save(true);
     if (!requiresAuth() || (FB.user && FB.authorized)) {
       render();
       if (isOpen("partner")) renderPartnerSheet();
+      if (AS) renderAddResults();
     }
   }
   async function loadPartnerCharts() {
@@ -3114,6 +3148,7 @@
           FB.user = user || null;
           if (user) {
             loadForUser(user.uid);
+            loadPartnerCache(user.uid);
             const res = await pullAndMergeCloud();
             if (res === "denied") {
               FB.gateErr = "Access restricted — this app is private to authorized members.";
