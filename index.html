@@ -2284,16 +2284,21 @@
   }
   async function lookupGemini(q, qty, unit) {
     const prompt = 'Find authoritative nutrition facts for the food: "' + q + '"' + (qty ? " (the user ate " + qty + " " + (unit || "") + ")" : "") + ".\n" +
-      "Rules: use RAW / DRY UNCOOKED values unless the name says cooked, or it is a branded/packaged product or a prepared dish (then use the label or a typical recipe). " +
-      "Prefer IFCT 2017 (India), USDA FoodData Central, or the official brand label. Give values per 100 g (per 100 ml for drinks; per 1 piece only for countable branded items like a bar).\n" +
+      "Rules:\n" +
+      "1. If this is an Indian branded or packaged food (e.g. Epigamia, Amul, Yogabar, Pintola, iD, MTR, Haldiram's, etc.), search Indian product labels on BigBasket, Blinkit, Swiggy Instamart, Zepto, Amazon.in, 1mg, or the official brand website.\n" +
+      "2. For whole/unbranded ingredients, use RAW / DRY UNCOOKED values from IFCT 2017 (India) or USDA FoodData Central unless the query explicitly says cooked.\n" +
+      "3. Give values per 100 g (per 100 ml for drinks; per 1 piece only for countable items without a gram weight). If the product label only lists per serving (e.g. per 80 g cup or 30 g pack), convert accurately to per 100 g AND set serving_g to that pack/cup weight.\n" +
       "Reply with ONLY one JSON object, no prose, keys: name (clear catalogue name; add \", Raw\" for raw ingredients), base_qty, base_unit (\"g\"|\"ml\"|\"piece\"), kcal, protein_g, carbs_g, fat_g, fiber_g, " +
-      "is_veg (1 vegetarian, 0 if it has meat, fish or egg), serving_g (typical single serving in g/ml, or 0), serving_label, source (short name of the main source), note (max 15 words).";
+      "is_veg (1 vegetarian, 0 if it has meat, fish or egg), serving_g (typical single serving/cup/pack in g/ml, or 0), serving_label (e.g. \"1 cup (80g)\"), source (short name of the main source, e.g. \"BigBasket label\" or \"IFCT 2017\"), note (max 15 words).";
     const j = await geminiCall({ contents: [{ role: "user", parts: [{ text: prompt }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0.1 } });
     const m = geminiText(j).match(/\{[\s\S]*\}/);
     if (!m) return [];
     let o; try { o = JSON.parse(m[0]); } catch (e) { return []; }
     const src = geminiSources(j);
     return [cand({ ...o, source: "Google search · " + (o.source || "web"), url: src[0] ? src[0].uri : "", sources: src.slice(0, 3), kind: "AI", _score: 12 })];
+  }
+  function googleLabelUrl(q) {
+    return "https://www.google.com/search?q=" + encodeURIComponent(String(q || "").trim() + " nutrition facts per 100g india bigbasket OR blinkit OR instamart OR amazon");
   }
   async function lookupOnline(q, qty, unit) {
     const jobs = [["IFCT", () => lookupIFCT(q)], ["USDA", () => lookupUSDA(q)], ["Open Food Facts", () => lookupOFF(q)]];
@@ -2386,22 +2391,27 @@
     return '<button type="button" class="cand" role="radio" aria-checked="' + (i === LK.sel) + '" data-act="lk-pick" data-i="' + i + '"><span class="radio"></span>' +
       '<span style="flex:1;min-width:0"><span class="row-name" style="display:block">' + esc(lkName(c)) + '</span>' +
       '<span class="row-sub" style="display:block">' + esc(per) + ': ' + k(c.kcal) + ' kcal · ' + q1(c.protein_g) + 'g P · ' + q1(c.carbs_g) + 'g C · ' + q1(c.fat_g) + 'g F · ' + q1(c.fiber_g) + 'g fib</span>' +
-      '<span class="src" style="display:block">' + (c.kind === "AI" ? '<span class="badge-ai">AI</span>' : c.kind === "India" ? '<span class="badge-in">India</span>' : '') + esc(c.source) + (c.kind && c.kind !== "AI" && c.kind !== "India" ? ' · ' + esc(c.kind) : '') + '</span></span></button>';
+      '<span class="src" style="display:block">' + (c.kind === "AI" ? '<span class="badge-ai">Google</span>' : c.kind === "India" ? '<span class="badge-in">India</span>' : '') + esc(c.source) + (c.kind && c.kind !== "AI" && c.kind !== "India" ? ' · ' + esc(c.kind) : '') + '</span></span></button>';
   }
   function renderLookup() {
     if (!LK) return;
     const body = $("#lkBody"), foot = $("#lkFoot");
     if (!body) return;
+    const gUrl = googleLabelUrl(LK.query);
+    const ge = LK.errors.find(x => x.src === "Gemini");
     let h = "";
     if (LK.loading) {
-      h = '<div class="empty" id="lkLoading"><span class="spinner"></span>Searching ' + (hasAI() ? "Google, " : "") + 'ICMR-NIN (India), USDA &amp; Open Food Facts…</div>';
+      h = '<div class="empty" id="lkLoading"><span class="spinner"></span>Searching ' + (hasAI() ? "Google (Blinkit, Instamart, Amazon, BigBasket), " : "") + 'ICMR-NIN (India), USDA &amp; Open Food Facts…</div>';
     } else if (!LK.list.length) {
       const allFailed = LK.errors.length >= (hasAI() ? 3 : 2);
-      h = '<div class="empty" id="lkEmpty">' + (allFailed ? "Couldn’t reach the nutrition databases. Check your connection and try again." : 'No reliable match for “' + esc(LK.query) + '”. Try a simpler name, or enter it from the label.') + '</div>';
-      if (LK.errors.some(x => x.src === "USDA" && x.status === 429)) h += '<div class="note">The free USDA lookup limit was reached. Try again later, or add a free key in Settings → AI coach.</div>';
-      const ge = LK.errors.find(x => x.src === "Gemini");
+      h = '<div class="empty" id="lkEmpty">' + (allFailed ? "Couldn’t reach the nutrition databases. Check your connection and try again." : 'No match in ICMR-NIN / USDA / Open Food Facts for “' + esc(LK.query) + '”.') + '</div>';
+      if (LK.errors.some(x => x.src === "USDA" && x.status === 429)) h += '<div class="note">The free USDA lookup limit was reached. Try again later, or turn on Google Search below.</div>';
       if (ge) h += '<div class="note">' + esc(aiErrMsg(ge.status)) + '</div>';
-      if (!hasAI()) h += '<div class="note">Tip: add a free Gemini key and the coach will also search Google. <button type="button" class="text-btn" style="padding:2px 6px" data-act="ai-setup">Set up</button></div>';
+      if (!hasAI()) {
+        h += '<div class="note" id="lkGoogleTip"><b>Indian packaged food (Blinkit / Instamart / Amazon)?</b><br>Turn on free in-app Google Search (1-min Gemini key) to fetch pack labels automatically.<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" class="chip on" data-act="ai-setup">Turn on Google Search (free)</button><a class="chip" href="' + esc(gUrl) + '" target="_blank" rel="noopener" id="lkGoogleLink">Google label ↗</a></div></div>';
+      } else {
+        h += '<div class="note" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><span>Check the pack label on Google and enter it manually.</span><a class="chip" href="' + esc(gUrl) + '" target="_blank" rel="noopener" id="lkGoogleLink">Google label ↗</a></div>';
+      }
     } else {
       const e = LK.edit;
       const numF = (f, label) => '<label class="mini-field"><span>' + label + '</span><input data-lk-field="' + f + '" inputmode="decimal" value="' + q1(e[f]) + '"></label>';
@@ -2412,6 +2422,8 @@
       const more = LK.list.length - shown.length;
       h += '<div class="sec-label" style="margin-top:0">Pick the best match</div>' + shown.map(candHTML).join("") +
         (more > 0 ? '<button type="button" class="text-btn" data-act="lk-more" style="margin:-2px 0 4px">Show ' + more + ' more match' + (more === 1 ? '' : 'es') + '</button>' : '') +
+        (ge ? '<div class="note">' + esc(aiErrMsg(ge.status)) + ' <a href="' + esc(gUrl) + '" target="_blank" rel="noopener">Google label ↗</a></div>' : '') +
+        (!hasAI() ? '<div class="note" id="lkGoogleTip" style="margin-top:8px">Indian packaged brand (Blinkit / Instamart / Amazon)? <button type="button" class="text-btn" style="padding:2px 6px" data-act="ai-setup">Turn on Google Search (free)</button> · <a href="' + esc(gUrl) + '" target="_blank" rel="noopener" id="lkGoogleLink">Google label ↗</a></div>' : '') +
         '<div class="sec-label">You ate</div><div id="lkEat"></div>' +
         '<div class="chips" id="lkMeals" style="margin-top:12px">' + mealChips(LK.meal, "lk-meal") + '</div>' +
         '<div class="macros" id="lkMacros"></div><div class="dayline" id="lkDay"></div>' +
