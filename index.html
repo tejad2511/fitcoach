@@ -3624,6 +3624,14 @@
     if (!PERSONAL && !(state.settings && state.settings.onboarded)) openSettings(true);
   }
 
+  // Register PWA service worker on hosted HTTPS / localhost builds
+  if ("serviceWorker" in navigator && document.querySelector('link[rel="manifest"]') &&
+      (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {});
+    });
+  }
+
   // Test hooks
   window.FC = {
     get state() { return state; }, T, sum, calc, dayLogs, mealLogs, addLog, removeLogs, learnedPortions, preferredQty,
