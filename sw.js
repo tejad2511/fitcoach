@@ -1,11 +1,11 @@
-const CACHE_NAME = "fitcoach-shell-v8";
+const CACHE_NAME = "fitcoach-shell-v9";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./icon-192.png",
-  "./icon-512.png",
-  "./icon-maskable-512.png",
+  "./icon-192.png?v=9",
+  "./icon-512.png?v=9",
+  "./icon-maskable-512.png?v=9",
   "./apple-touch-icon.png"
 ];
 
