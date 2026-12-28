@@ -531,6 +531,9 @@
   .mp-synced-strip .tx { flex: 1; min-width: 0; }
   .mp-synced-strip .tx b { display: block; font-size: 14px; font-weight: 600; color: var(--fc-ok); }
   .mp-synced-strip .tx small { display: block; font-size: 12px; color: var(--fc-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mp-ignored-strip { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 6px 13px; border-radius: 14px; background: var(--fc-chip); border: 1px solid var(--fc-line); margin-bottom: 12px; font-size: 12.5px; color: var(--fc-muted); }
+  .mp-ignored-strip > span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mp-ignored-strip > button { white-space: nowrap; flex-shrink: 0; }
   .who-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 20px; background: var(--fc-chip); border: 1px solid var(--fc-line); margin-bottom: 12px; }
   .who-tab { display: flex; flex-direction: column; padding: 8px 10px; border-radius: 16px; text-align: left; background: transparent; color: var(--fc-muted); min-width: 0; transition: background .18s, color .18s, box-shadow .18s; }
   .who-tab[aria-selected="true"] { background: var(--fc-card); color: var(--fc-fg); box-shadow: 0 2px 6px rgba(24, 36, 32, .08); }
@@ -763,7 +766,7 @@
       partnerName: typeof raw.partnerName === "string" ? raw.partnerName : ""
     };
   }
-  function blank() { return { v: 1, savedAt: 0, settings: null, logs: [], foods: [], pins: [], hidden: [], gym: { w: {}, done: {}, day: "" }, delSrv: [], delIds: [], weights: {}, delWeights: [], plan: null, partnerUpdates: {}, appliedPartnerUpdates: {}, dayTouched: {} }; }
+  function blank() { return { v: 1, savedAt: 0, settings: null, logs: [], foods: [], pins: [], hidden: [], gym: { w: {}, done: {}, day: "" }, delSrv: [], delIds: [], weights: {}, delWeights: [], plan: null, planIgnored: {}, partnerUpdates: {}, appliedPartnerUpdates: {}, dayTouched: {} }; }
   function normalize(p) {
     const b = blank();
     if (!p || typeof p !== "object") return b;
@@ -807,6 +810,15 @@
       Object.keys(p.dayTouched).forEach(d => {
         const ts = Number(p.dayTouched[d]) || 0;
         if (/^\d{4}-\d{2}-\d{2}$/.test(d) && ts > 0) b.dayTouched[d] = ts;
+      });
+    }
+    if (p.planIgnored && typeof p.planIgnored === "object") {
+      const cut = addDays(todayIso(), -60);
+      Object.keys(p.planIgnored).forEach(k => {
+        const ts = Number(p.planIgnored[k]) || 0;
+        if (/^\d{4}-\d{2}-\d{2}(:partner)?$/.test(k) && isFinite(ts) && ts !== 0 && k.slice(0, 10) >= cut) {
+          b.planIgnored[k] = ts;
+        }
       });
     }
     b.plan = mpNormalizePlan(p.plan);
@@ -3146,6 +3158,7 @@
     const wk = mpGetWeek(ws, true), d = wk && wk[i];
     if (!d || !mpDayHasMeals(d)) { snack("Pick at least one meal first"); return []; }
     const date = addDays(ws, i), who = mpMyRole(), r = mpSolve(d, who);
+    if (mpIsIgnored(date, "me")) mpSetIgnored(date, "me", false);
     const added = [], removed = [];
     MEALS.forEach(m => {
       const res = mpSyncMealToToday(date, m, d, who, r, "me");
@@ -3165,12 +3178,83 @@
     return added;
   }
 
+  // ---- Per-day meal plan ignore (manual logging override) ----
+  function mpIgnoreKey(date, target) { return target === "partner" ? (date + ":partner") : date; }
+  function mpIsIgnored(date, target) { return Number(state.planIgnored && state.planIgnored[mpIgnoreKey(date, target)]) > 0; }
+  function mpSetIgnored(date, target, ignored) {
+    const key = mpIgnoreKey(date, target);
+    if (!state.planIgnored) state.planIgnored = {};
+    const prev = Number(state.planIgnored[key]) || 0;
+    const ts = Math.max(Date.now(), Math.abs(prev) + 1);
+    state.planIgnored[key] = ignored ? ts : -ts;
+    save();
+  }
+  function mpOpenIgnoreSheet(date) {
+    const dt = date || activeDate;
+    const target = isPartnerView() ? "partner" : "me";
+    const pt = target === "partner" ? getPartner() : null;
+    const whoLbl = pt ? (pt.displayName + "’s " + niceDate(dt)) : niceDate(dt);
+    const planItems = chartDayLogs(dt, target).filter(l => l.planTag && l.planTag.startsWith(dt + ":"));
+    MP_UI.ignoreCtx = { date: dt, target };
+    const html = sheetHead("Ignore meal plan for " + esc(whoLbl) + "?", "mp-ignore") +
+      '<div class="sheet-body">' +
+      '<p style="margin:0 0 8px">Today’s auto meal plan will be hidden so you can log or copy meals manually.</p>' +
+      '<p class="small muted" style="margin:0">Your weekly plan in the <b>Plan</b> tab stays saved — you can tap <b>Show plan</b> anytime to bring it back.</p>' +
+      (planItems.length > 0
+        ? '<label class="switch-row" style="margin-top:14px"><span>Also remove ' + planItems.length + ' auto-planned item' + (planItems.length === 1 ? '' : 's') + ' from ' + esc(niceDate(dt)) + '</span><input type="checkbox" id="mpIgnoreClear"></label>'
+        : '') +
+      '</div><div class="sheet-foot">' +
+      '<button type="button" class="btn btn-text" data-act="sheet-close" data-sheet="mp-ignore">Cancel</button>' +
+      '<div class="grow"></div>' +
+      '<button type="button" class="btn btn-primary" data-act="mp-ignore-confirm" id="mpIgnoreConfirm">Yes, log manually</button></div>';
+    openSheet("mp-ignore", html, { onClose: () => { MP_UI.ignoreCtx = null; } });
+  }
+  function mpConfirmIgnore() {
+    const ctx = MP_UI.ignoreCtx;
+    if (!ctx) return;
+    const clearPlanned = !!($("#mpIgnoreClear") && $("#mpIgnoreClear").checked);
+    const key = mpIgnoreKey(ctx.date, ctx.target);
+    const prevVal = (state.planIgnored && state.planIgnored[key]) || 0;
+    mpSetIgnored(ctx.date, ctx.target, true);
+    let removed = [], prevPt = null;
+    if (clearPlanned) {
+      if (ctx.target === "partner") {
+        const res = mutatePartnerDay(ctx.date, list => {
+          const out = [];
+          for (let i = list.length - 1; i >= 0; i--) {
+            if (list[i].planTag && list[i].planTag.startsWith(ctx.date + ":")) out.push(list.splice(i, 1)[0]);
+          }
+          return out;
+        });
+        prevPt = res.prev;
+        removed = res.ret;
+      } else {
+        const ids = dayLogs(ctx.date).filter(l => l.planTag && l.planTag.startsWith(ctx.date + ":")).map(l => l.id);
+        if (ids.length) removed = removeLogs(ids);
+      }
+    }
+    closeSheet("mp-ignore");
+    render();
+    snack("Meal plan ignored — logging manually", "Undo", () => {
+      if (!state.planIgnored) state.planIgnored = {};
+      if (prevVal === 0) delete state.planIgnored[key];
+      else state.planIgnored[key] = prevVal;
+      if (prevPt) commitPartnerDay(ctx.date, prevPt);
+      else if (removed.length) restoreLogs(removed);
+      save(); render();
+    });
+  }
+
   // ---- Today "Planned for today" card ----
   function mpTodayCardHTML() {
     const d = mpDayForDate(activeDate);
     if (!d || !mpDayHasMeals(d)) return "";
     mpSyncCustomDishes();
     const target = isPartnerView() ? "partner" : "me";
+    if (mpIsIgnored(activeDate, target)) {
+      return '<div class="mp-ignored-strip" id="mpIgnoredStrip"><span>Manual logging · plan ignored</span>' +
+        '<button type="button" class="text-btn" style="padding:4px 8px;font-size:13px" data-act="mp-unignore" data-date="' + activeDate + '">Show plan</button></div>';
+    }
     const who = target === "partner" ? (mpMyRole() === "T" ? "P" : "T") : mpMyRole();
     const r = mpSolve(d, who), ppl = mpPeople();
     const bfK = who === "P" && d.bfP && MP_BF[d.bfP] ? d.bfP : (d.bf && MP_BF[d.bf] ? d.bf : null);
@@ -3185,7 +3269,9 @@
     if (ds === "synced") {
       const sumTxt = [bfK ? MP_BF[bfK].n : "", mpHasMain(d) ? mpMainName(d) : ""].filter(Boolean).join(" · ");
       return '<div class="mp-today-card" id="mpTodayCard"><div class="mp-synced-strip"><div class="tx"><b>✓ Synced with meal plan</b><small>' + esc(sumTxt || "Raw portions added to meals") + '</small></div>' +
-        '<button type="button" class="btn btn-tonal sm" data-act="mp-open-today">Change menu</button></div></div>';
+        '<div style="display:flex;gap:6px;flex-shrink:0">' +
+        '<button type="button" class="btn btn-text sm" style="padding:6px 8px;color:var(--fc-muted)" data-act="mp-ignore" data-date="' + activeDate + '" id="mpIgnoreBtn">Ignore</button>' +
+        '<button type="button" class="btn btn-tonal sm" data-act="mp-open-today">Change menu</button></div></div></div>';
     }
     const rows = MEALS.map(m => {
       const its = r.items.filter(it => it.meal === m && it.qty > 0);
@@ -3206,7 +3292,9 @@
     return '<div class="mp-today-card" id="mpTodayCard"><div class="mp-row" style="margin-bottom:4px"><b style="font-size:15px">' + (ds === "stale" ? "Plan updated for " : "Planned for ") + esc(niceDate(activeDate)) + '</b><span class="mp-sp"></span><button type="button" class="btn btn-text sm" style="padding:4px 8px" data-act="mp-open-today">Change menu</button></div>' +
       rows +
       (tp ? '<div class="mp-tipline" style="margin-top:8px">' + I.bulb + '<span><b style="color:var(--fc-fg);font-weight:600">' + esc(tp[0]) + '</b> — ' + esc(tp[1]) + '</span></div>' : "") +
-      '<div class="mp-actions" style="margin-top:10px"><button type="button" class="btn btn-primary sm" style="width:100%" data-act="mp-logall" data-date="' + activeDate + '">' + esc(ctaLbl) + '</button></div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">' +
+      '<button type="button" class="btn btn-primary sm" style="width:100%" data-act="mp-logall" data-date="' + activeDate + '">' + esc(ctaLbl) + '</button>' +
+      '<button type="button" class="btn btn-text sm" style="width:100%;border:1px solid var(--fc-border);color:var(--fc-muted)" data-act="mp-ignore" data-date="' + activeDate + '" id="mpIgnoreBtn">Ignore plan · log manually</button></div>' +
       '<div class="small muted" style="margin-top:6px">Adds ' + esc(ppl[who].name) + '’s raw ingredients &amp; weights to ' + (target === "partner" ? esc(ppl[who].name) + '’s' : 'your') + ' meals — swipe or tap to edit anytime.</div></div>';
   }
 
@@ -3515,7 +3603,7 @@
   }
 
   function mpHandleClick(a, el, d) {
-    const p = (a.startsWith("mp-") && a !== "mp-ai-discard" && a !== "mp-seg" && a !== "mp-who" && a !== "mp-ytdiscard" && a !== "mp-ytnext" && a !== "mp-ytinc" && a !== "mp-ytdec" && a !== "mp-ytslot" && a !== "mp-ytdemo" && a !== "mp-yt-lookup" && a !== "mp-swapopen" && a !== "mp-open" && a !== "mp-open-today" && a !== "mp-log" && a !== "mp-logall" && a !== "mp-prev-wk" && a !== "mp-next-wk" && a !== "mp-jump-yt" && a !== "mp-pick-open" && a !== "mp-pick-close") ? mpEnsurePlan(true) : state.plan;
+    const p = (a.startsWith("mp-") && a !== "mp-ai-discard" && a !== "mp-seg" && a !== "mp-who" && a !== "mp-ytdiscard" && a !== "mp-ytnext" && a !== "mp-ytinc" && a !== "mp-ytdec" && a !== "mp-ytslot" && a !== "mp-ytdemo" && a !== "mp-yt-lookup" && a !== "mp-swapopen" && a !== "mp-open" && a !== "mp-open-today" && a !== "mp-log" && a !== "mp-logall" && a !== "mp-ignore" && a !== "mp-ignore-confirm" && a !== "mp-unignore" && a !== "mp-prev-wk" && a !== "mp-next-wk" && a !== "mp-jump-yt" && a !== "mp-pick-open" && a !== "mp-pick-close") ? mpEnsurePlan(true) : state.plan;
     const wk = (MP_UI.openI >= 0 && MP_UI.openWs) ? mpGetWeek(MP_UI.openWs, true) : (MP_UI.ws ? mpGetWeek(MP_UI.ws, true) : null);
     const day = (MP_UI.openI >= 0 && wk) ? wk[MP_UI.openI] : null;
     const resetOv = () => { if (day) day.ov = { T: {}, P: {} }; };
@@ -3575,6 +3663,14 @@
       }
       case "mp-log": mpLogMeal(d.date, d.meal); return true;
       case "mp-logall": mpLogAll(d.date); return true;
+      case "mp-ignore": mpOpenIgnoreSheet(d.date || activeDate); return true;
+      case "mp-ignore-confirm": mpConfirmIgnore(); return true;
+      case "mp-unignore": {
+        const dt = d.date || activeDate, target = isPartnerView() ? "partner" : "me";
+        mpSetIgnored(dt, target, false); render();
+        snack("Meal plan shown for " + niceDate(dt));
+        return true;
+      }
       case "mp-regen": if (wk) { mpRegenDay(wk, MP_UI.openI); delete wk[MP_UI.openI].starterManual; mpTouchPlan(); mpRenderSheet(); snack("Auto-filled " + MP_DAYS[MP_UI.openI]); } return true;
       case "mp-swapopen": MP_UI.swapOpen = !MP_UI.swapOpen; mpRenderSheet(); return true;
       case "mp-swapwith": {
@@ -4288,6 +4384,13 @@
     (inc.delWeights || []).forEach(d => { if (state.weights[d] == null && !state.delWeights.includes(d)) state.delWeights.push(d); });
     if (state.delWeights.length > 200) state.delWeights = state.delWeights.slice(-200);
     if (hasPlan) { state.plan = mergePlan(state.plan, inc.plan); mpSyncCustomDishes(); mpCompileRules(); }
+    if (inc.planIgnored && typeof inc.planIgnored === "object") {
+      if (!state.planIgnored) state.planIgnored = {};
+      Object.entries(inc.planIgnored).forEach(([k, ts]) => {
+        const nv = Number(ts) || 0, ov = Number(state.planIgnored[k]) || 0;
+        if (Math.abs(nv) >= Math.abs(ov) && nv !== 0) state.planIgnored[k] = nv;
+      });
+    }
     refreshCatalogueRefs();
     save();
     closeSheet("settings");
@@ -5028,11 +5131,16 @@
     Object.entries(newer.dayTouched || {}).forEach(([d, ts]) => {
       dayTouched[d] = Math.max(Number(dayTouched[d]) || 0, Number(ts) || 0);
     });
+    const planIgnored = { ...(older.planIgnored || {}) };
+    Object.entries(newer.planIgnored || {}).forEach(([k, ts]) => {
+      const nv = Number(ts) || 0, ov = Number(planIgnored[k]) || 0;
+      if (Math.abs(nv) >= Math.abs(ov) && nv !== 0) planIgnored[k] = nv;
+    });
     return normalize({
       v: 1, savedAt: Math.max(loc.savedAt, rem.savedAt, Date.now()), settings,
       logs: Array.from(logMap.values()), foods: Array.from(foodMap.values()), pins: Array.from(pinMap.values()),
       hidden, gym, delSrv, delIds, weights, delWeights, plan: mergePlan(loc.plan, rem.plan),
-      partnerUpdates, appliedPartnerUpdates, dayTouched
+      partnerUpdates, appliedPartnerUpdates, dayTouched, planIgnored
     });
   }
 
@@ -6139,6 +6247,7 @@
       violations: mpViolations, tips: mpTips, interpret: mpInterpret, sendAI: mpSendAI,
       startYt: mpStartYt, useYt: mpUseYt, logMeal: mpLogMeal, logAll: mpLogAll, approveDay: mpApproveDay,
       daySyncState: mpDaySyncState, mealSyncState: mpMealSyncState, blankDay: mpBlankDay,
+      isIgnored: mpIsIgnored, setIgnored: mpSetIgnored,
       openDaySheet: mpOpenDaySheet, myRole: mpMyRole, people: mpPeople, dayForDate: mpDayForDate,
       weekStart: mpWeekStart, customDishes: () => (state.plan && state.plan.customDishes) || {},
       get UI() { return MP_UI; }, get prefs() { return mpPrefs; }, DISH: MP_DISH, CURRY: MP_CURRY, BF: MP_BF, DAL: MP_DAL, FRY: MP_FRY,
