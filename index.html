@@ -531,6 +531,18 @@
   .mp-synced-strip .tx { flex: 1; min-width: 0; }
   .mp-synced-strip .tx b { display: block; font-size: 14px; font-weight: 600; color: var(--fc-ok); }
   .mp-synced-strip .tx small { display: block; font-size: 12px; color: var(--fc-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pe-item { display: grid; grid-template-columns: 1fr auto auto auto; gap: 6px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--fc-line); }
+  .pe-item:last-of-type { border-bottom: 0; }
+  .pe-nm { min-width: 0; font-size: 14px; font-weight: 450; word-break: break-word; }
+  .pe-nm small { display: block; font-size: 12px; color: var(--fc-muted); font-variant-numeric: tabular-nums; }
+  .pe-stp { display: inline-flex; align-items: center; gap: 2px; background: var(--fc-chip); border-radius: 999px; padding: 2px; flex-shrink: 0; }
+  .pe-stp button { width: 26px; height: 26px; border-radius: 50%; font-size: 17px; line-height: 1; color: var(--fc-muted); }
+  .pe-stp button:active { background: var(--fc-card); }
+  .pe-qty { width: 46px; height: 26px; border: 0; background: transparent; text-align: center; font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--fc-fg); outline: none; padding: 0; }
+  .pe-unit { font-size: 11.5px; color: var(--fc-muted); padding-right: 4px; }
+  .pe-icbtn { width: 28px; height: 28px; border-radius: 50%; color: var(--fc-muted); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 14px; }
+  .pe-icbtn:active { background: var(--fc-chip); }
+  .pe-icbtn.swap { color: var(--fc-primary); background: var(--fc-tonal); }
 
   @media (prefers-reduced-motion: reduce) {
     .sheet, .scrim, .snackbar, .bar > i, .nav-ic, .swipe-wrap .row, .swipe-bg, .add-btn, .btn, .freq-chip, .wt-strip, .plus, .mp-sw, .mp-sw::after { transition: none !important; }
@@ -751,7 +763,7 @@
       partnerName: typeof raw.partnerName === "string" ? raw.partnerName : ""
     };
   }
-  function blank() { return { v: 1, savedAt: 0, settings: null, logs: [], foods: [], pins: [], hidden: [], gym: { w: {}, done: {}, day: "" }, delSrv: [], delIds: [], weights: {}, delWeights: [], plan: null }; }
+  function blank() { return { v: 1, savedAt: 0, settings: null, logs: [], foods: [], pins: [], hidden: [], gym: { w: {}, done: {}, day: "" }, delSrv: [], delIds: [], weights: {}, delWeights: [], plan: null, partnerUpdates: {}, appliedPartnerUpdates: {}, dayTouched: {} }; }
   function normalize(p) {
     const b = blank();
     if (!p || typeof p !== "object") return b;
@@ -762,6 +774,34 @@
       Object.keys(p.weights).forEach(d => {
         const x = Number(p.weights[d]);
         if (/^\d{4}-\d{2}-\d{2}$/.test(d) && isFinite(x) && x > 20 && x < 400) b.weights[d] = Math.round(x * 10) / 10;
+      });
+    }
+    if (p.partnerUpdates && typeof p.partnerUpdates === "object") {
+      Object.keys(p.partnerUpdates).forEach(d => {
+        const u = p.partnerUpdates[d];
+        if (/^\d{4}-\d{2}-\d{2}$/.test(d) && u && typeof u === "object" && Array.isArray(u.items)) {
+          b.partnerUpdates[d] = {
+            updatedAt: Number(u.updatedAt) || 0,
+            forUid: String(u.forUid || ""),
+            byName: String(u.byName || ""),
+            items: u.items.filter(it => it && it.name && it.ref).map(it => ({
+              meal: normMeal(it.meal), name: String(it.name), qty: Number(it.qty) || 0, unit: normUnit(it.unit || "g"),
+              ref: refOf(it.ref), t: Number(it.t) || 0
+            }))
+          };
+        }
+      });
+    }
+    if (p.appliedPartnerUpdates && typeof p.appliedPartnerUpdates === "object") {
+      Object.keys(p.appliedPartnerUpdates).forEach(d => {
+        const ts = Number(p.appliedPartnerUpdates[d]) || 0;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(d) && ts > 0) b.appliedPartnerUpdates[d] = ts;
+      });
+    }
+    if (p.dayTouched && typeof p.dayTouched === "object") {
+      Object.keys(p.dayTouched).forEach(d => {
+        const ts = Number(p.dayTouched[d]) || 0;
+        if (/^\d{4}-\d{2}-\d{2}$/.test(d) && ts > 0) b.dayTouched[d] = ts;
       });
     }
     b.plan = mpNormalizePlan(p.plan);
@@ -891,7 +931,7 @@
     const pick = (key, pk, def) => { const v = Number(s[key]); if (v > 0) return v; const pv = Number(prof[pk]); return pv > 0 ? pv : def; };
     return { kcal: pick("kcal", "calories", 2000), protein: pick("protein", "protein_g", 120), carbs: pick("carbs", "carbs_g", 245), fat: pick("fat", "fat_g", 60), fiber: pick("fiber", "fiber_g", 30), name: s.name || "" };
   }
-  const PT = { members: [], unsub: null, sheetDate: null };
+  const PT = { members: [], unsub: null, sheetDate: null, pending: {}, edit: null };
   function allFoods() {
     const m = new Map();
     (PERSONAL ? DATA.catalogue : STARTER).forEach(i => m.set(i.name.toLowerCase(), i));
@@ -929,19 +969,26 @@
   function makeLog(date, meal, name, ref, qty, unit) {
     return { id: uid(), date, meal: normMeal(meal), name, ref: { ...ref }, qty: Number(qty) || 0, unit: unit || ref.base_unit, srv: null, dirty: false, t: Date.now() + Math.random() };
   }
+  function touchDay(date, ts) {
+    if (!date) return;
+    if (!state.dayTouched) state.dayTouched = {};
+    state.dayTouched[date] = Math.max(Number(state.dayTouched[date]) || 0, Number(ts) || Date.now());
+  }
   function addLog(date, meal, name, ref, qty, unit) {
     const e = makeLog(date, meal, name, ref, qty, unit);
     state.logs.push(e);
+    touchDay(date);
     save();
     return e;
   }
-  function removeLogs(ids) {
+  function removeLogs(ids, skipTouch) {
     const set = new Set(ids);
     const removed = state.logs.filter(l => set.has(l.id));
     state.logs = state.logs.filter(l => !set.has(l.id));
     removed.forEach(l => {
       if (l.srv != null && !state.delSrv.includes(l.srv)) state.delSrv.push(l.srv);
       if (!state.delIds.includes(l.id)) state.delIds.push(l.id);
+      if (!skipTouch) touchDay(l.date);
     });
     if (state.delIds.length > 300) state.delIds = state.delIds.slice(-300);
     save();
@@ -952,6 +999,7 @@
       if (!state.logs.some(x => x.id === l.id)) state.logs.push(l);
       if (l.srv != null) state.delSrv = state.delSrv.filter(id => id !== l.srv);
       state.delIds = state.delIds.filter(id => id !== l.id);
+      touchDay(l.date);
     });
     save();
   }
@@ -1699,7 +1747,7 @@
   function renderToday() {
     const t = T();
     const tot = sum(dayLogs(activeDate));
-    let html = heroHTML(tot, t) + weightStripHTML() + partnerStripHTML() + mpTodayCardHTML() + planHTML(tot, t);
+    let html = heroHTML(tot, t) + weightStripHTML() + partnerPendingHTML() + partnerStripHTML() + mpTodayCardHTML() + planHTML(tot, t);
     if (!dayLogs(activeDate).length && state.logs.some(l => l.date !== activeDate)) {
       html += '<button type="button" class="repeat" style="margin:0 0 12px;background:var(--fc-card);border:1px solid var(--fc-line)" data-act="nav" data-view="history" id="repeatDayEntry">' +
         '<span class="repeat-ic" style="background:var(--fc-tonal);color:var(--fc-on-tonal)">' + I.history.replace('class="ic"', 'class="ic ic-sm"') + '</span>' +
@@ -2915,6 +2963,7 @@
       state.logs.push(e);
       added.push(e);
     });
+    if (added.length || removed.length) touchDay(date);
     return { added, removed };
   }
   function mpLogMeal(date, meal) {
@@ -3718,6 +3767,7 @@
         const before = { qty: l.qty, unit: l.unit, meal: l.meal };
         l.qty = qty; l.unit = ED.unit; l.meal = ED.meal;
         if (l.srv != null) l.dirty = true;
+        touchDay(l.date);
         save();
         const id = l.id;
         snack("Updated " + shortName(l.name) + " · " + qtyLabel(qty, ED.unit), "Undo", () => { const x = state.logs.find(z => z.id === id); if (x) { Object.assign(x, before); save(); render(); } });
@@ -3756,6 +3806,7 @@
       return { id: uid(), date: toDate, meal: mealFn(e.meal), name: e.name, ref: it ? refOf(it) : { ...e.ref }, qty: e.qty, unit: e.unit, srv: null, dirty: false, t: base + i };
     });
     state.logs.push(...added);
+    touchDay(toDate);
     save();
     return { added, removed };
   }
@@ -4706,18 +4757,31 @@
     const gymDone = { ...(older.gym.done || {}) };
     Object.keys(newer.gym.done || {}).forEach(d => { gymDone[d] = { ...(gymDone[d] || {}), ...(newer.gym.done[d] || {}) }; });
     const gym = { w: { ...(older.gym.w || {}), ...(newer.gym.w || {}) }, done: gymDone, day: newer.gym.day || older.gym.day || "" };
+    const partnerUpdates = { ...(older.partnerUpdates || {}) };
+    Object.entries(newer.partnerUpdates || {}).forEach(([d, u]) => {
+      if (!partnerUpdates[d] || (u.updatedAt || 0) >= (partnerUpdates[d].updatedAt || 0)) partnerUpdates[d] = u;
+    });
+    const appliedPartnerUpdates = { ...(older.appliedPartnerUpdates || {}) };
+    Object.entries(newer.appliedPartnerUpdates || {}).forEach(([d, ts]) => {
+      appliedPartnerUpdates[d] = Math.max(Number(appliedPartnerUpdates[d]) || 0, Number(ts) || 0);
+    });
+    const dayTouched = { ...(older.dayTouched || {}) };
+    Object.entries(newer.dayTouched || {}).forEach(([d, ts]) => {
+      dayTouched[d] = Math.max(Number(dayTouched[d]) || 0, Number(ts) || 0);
+    });
     return normalize({
       v: 1, savedAt: Math.max(loc.savedAt, rem.savedAt, Date.now()), settings,
       logs: Array.from(logMap.values()), foods: Array.from(foodMap.values()), pins: Array.from(pinMap.values()),
-      hidden, gym, delSrv, delIds, weights, delWeights, plan: mergePlan(loc.plan, rem.plan)
+      hidden, gym, delSrv, delIds, weights, delWeights, plan: mergePlan(loc.plan, rem.plan),
+      partnerUpdates, appliedPartnerUpdates, dayTouched
     });
   }
 
-  // ---- Partner shared daily baseline charts & shared catalogue ----
+  // ---- Partner shared daily baseline charts, shared catalogue & cross-edit ----
   function buildPartnerSnapshot() {
     if (!FB.user) return null;
     const minDate = addDays(todayIso(), -14);
-    const maxDate = addDays(todayIso(), 3);
+    const maxDate = addDays(todayIso(), 7);
     const days = {};
     state.logs.forEach(l => {
       if (l.date < minDate || l.date > maxDate) return;
@@ -4738,10 +4802,15 @@
       kcal: Number(f.kcal) || 0, protein_g: Number(f.protein_g) || 0, carbs_g: Number(f.carbs_g) || 0,
       fat_g: Number(f.fat_g) || 0, fiber_g: Number(f.fiber_g) || 0, source: f.source || "", url: f.url || "", added: f.added || ""
     }));
+    const partnerUpdates = {};
+    Object.entries(state.partnerUpdates || {}).forEach(([d, u]) => {
+      if (d < minDate || d > maxDate || !u || !Array.isArray(u.items)) return;
+      partnerUpdates[d] = { updatedAt: Number(u.updatedAt) || 0, forUid: String(u.forUid || ""), byName: String(u.byName || myDisplayName()), items: u.items };
+    });
     const tg = T();
     const targets = { kcal: tg.kcal, p: tg.protein, c: tg.carbs, f: tg.fat, fib: tg.fiber };
     const plan = (state.plan && state.plan.updatedAt > 0) ? state.plan : null;
-    return { uid: FB.user.uid, username: displayUsername(FB.user), displayName: myDisplayName(), updatedAt: Date.now(), days, foods, targets, plan };
+    return { uid: FB.user.uid, username: displayUsername(FB.user), displayName: myDisplayName(), updatedAt: Date.now(), days, foods, targets, plan, partnerUpdates };
   }
   async function publishPartnerChart() {
     if (!FB.user || !FB.authorized || !FB.db || !FB.mod) return;
@@ -4751,6 +4820,55 @@
       const ref = FB.mod.fs.doc(FB.db, "shared", "charts", "members", FB.user.uid);
       await FB.mod.fs.setDoc(ref, { v: 1, updatedAt: snap.updatedAt, username: snap.username, displayName: snap.displayName, chartJson: JSON.stringify(snap) });
     } catch (e) { /* non-fatal if shared rules aren't deployed yet */ }
+  }
+  function applyPartnerUpdateToMe(date, upd, fromName, opts) {
+    if (!upd || !Array.isArray(upd.items)) return [];
+    const curIds = dayLogs(date).map(l => l.id);
+    const prev = curIds.length ? removeLogs(curIds, true) : [];
+    const base = Number(upd.updatedAt) || Date.now();
+    const added = [];
+    upd.items.forEach((it, idx) => {
+      if (!it || !it.name || !(Number(it.qty) > 0)) return;
+      const live = foodByName(it.name);
+      const ref = live ? refOf(live) : refOf(it.ref || {});
+      const e = makeLog(date, normMeal(it.meal), live ? live.name : it.name, ref, Number(it.qty), normUnit(it.unit || ref.base_unit));
+      e.t = base + idx * 0.001;
+      state.logs.push(e);
+      added.push(e);
+    });
+    if (!state.appliedPartnerUpdates) state.appliedPartnerUpdates = {};
+    state.appliedPartnerUpdates[date] = base;
+    if (!state.dayTouched) state.dayTouched = {};
+    state.dayTouched[date] = Math.max(Number(state.dayTouched[date]) || 0, base);
+    delete PT.pending[date];
+    save(false);
+    if (!(opts && opts.silent)) {
+      const s = sum(added);
+      const who = fromName || upd.byName || "Partner";
+      snack(who + " updated " + niceDate(date) + "’s chart (" + k(s.kcal) + " kcal · " + g(s.p) + "g P)", "Undo", () => {
+        if (added.length) removeLogs(added.map(x => x.id), true);
+        if (prev.length) restoreLogs(prev);
+        touchDay(date, Date.now());
+        save(false); render();
+      });
+    }
+    return added;
+  }
+  function applyPendingPartnerUpdate(date) {
+    const upd = PT.pending[date];
+    if (!upd) return [];
+    const added = applyPartnerUpdateToMe(date, upd, upd.fromName);
+    render();
+    return added;
+  }
+  function dismissPendingPartnerUpdate(date) {
+    const upd = PT.pending[date];
+    if (!upd) return;
+    if (!state.appliedPartnerUpdates) state.appliedPartnerUpdates = {};
+    state.appliedPartnerUpdates[date] = Number(upd.updatedAt) || Date.now();
+    delete PT.pending[date];
+    save(false); render();
+    snack("Kept your " + niceDate(date) + " chart");
   }
   function ingestPartnerDocs(docs) {
     const myUid = FB.user ? FB.user.uid : "";
@@ -4765,6 +4883,7 @@
       if (!parsed || typeof parsed !== "object") return;
       const days = parsed.days && typeof parsed.days === "object" ? parsed.days : {};
       const foods = Array.isArray(parsed.foods) ? parsed.foods.filter(f => f && f.name) : [];
+      const partnerUpdates = (parsed.partnerUpdates && typeof parsed.partnerUpdates === "object") ? parsed.partnerUpdates : {};
       out.push({
         uid: id,
         username: parsed.username || raw.username || "partner",
@@ -4773,7 +4892,8 @@
         days,
         foods,
         targets: (parsed.targets && typeof parsed.targets === "object") ? parsed.targets : null,
-        plan: (parsed.plan && typeof parsed.plan === "object") ? parsed.plan : null
+        plan: (parsed.plan && typeof parsed.plan === "object") ? parsed.plan : null,
+        partnerUpdates
       });
     });
     PT.members = out.sort((a, b) => b.updatedAt - a.updatedAt);
@@ -4783,6 +4903,19 @@
         state.plan = mergePlan(state.plan, m.plan);
         planUpdated = true;
       }
+      Object.entries(m.partnerUpdates || {}).forEach(([dt, upd]) => {
+        if (!upd || !Array.isArray(upd.items) || !(Number(upd.updatedAt) > 0)) return;
+        if (upd.forUid && myUid && upd.forUid !== myUid) return;
+        const appliedAt = (state.appliedPartnerUpdates && state.appliedPartnerUpdates[dt]) || 0;
+        if (upd.updatedAt <= appliedAt) return;
+        const logMaxT = dayLogs(dt).reduce((mx, l) => Math.max(mx, Number(l.t) || 0), 0);
+        const myTouch = Math.max((state.dayTouched && state.dayTouched[dt]) || 0, logMaxT);
+        if (upd.updatedAt > myTouch) {
+          applyPartnerUpdateToMe(dt, upd, m.displayName);
+        } else {
+          PT.pending[dt] = { ...upd, fromName: m.displayName };
+        }
+      });
     });
     if (planUpdated) { mpSyncCustomDishes(); mpCompileRules(); save(true); }
     if (myUid) savePartnerCache(myUid);
@@ -4825,38 +4958,85 @@
   function getPartner() { return PT.members[0] || null; }
   function partnerDates(p) {
     const m = p || getPartner();
-    if (!m || !m.days) return [];
-    return Object.keys(m.days).filter(d => Array.isArray(m.days[d]) && m.days[d].length > 0).sort((a, b) => (a < b ? 1 : -1));
+    if (!m) return [];
+    const set = new Set();
+    Object.keys(m.days || {}).forEach(d => { if (Array.isArray(m.days[d]) && m.days[d].length > 0) set.add(d); });
+    Object.entries(state.partnerUpdates || {}).forEach(([d, u]) => {
+      if (u && (!u.forUid || u.forUid === m.uid) && Array.isArray(u.items) && u.items.length > 0 && (u.updatedAt || 0) > (m.updatedAt || 0)) set.add(d);
+    });
+    return Array.from(set).sort((a, b) => (a < b ? 1 : -1));
   }
   function partnerDayLogs(date, p) {
     const m = p || getPartner();
-    if (!m || !m.days || !Array.isArray(m.days[date])) return [];
-    return m.days[date].filter(l => l && l.name && l.ref).map(l => ({ ...l, date, meal: normMeal(l.meal), qty: Number(l.qty) || 0, unit: normUnit(l.unit) }));
+    if (!m) return [];
+    const myUpd = state.partnerUpdates && state.partnerUpdates[date];
+    const useUpd = myUpd && (!myUpd.forUid || myUpd.forUid === m.uid) && Array.isArray(myUpd.items) && (myUpd.updatedAt || 0) > (m.updatedAt || 0);
+    const src = useUpd ? myUpd.items : (m.days && Array.isArray(m.days[date]) ? m.days[date] : []);
+    return src.filter(l => l && l.name && l.ref).map(l => ({ ...l, date, meal: normMeal(l.meal), qty: Number(l.qty) || 0, unit: normUnit(l.unit) }));
+  }
+  function partnerTargets(p) {
+    const m = p || getPartner();
+    const t = m && m.targets;
+    const defP = mpMyRole() === "T" ? { kcal: 1500, p: 90, fib: 25, c: 170, f: 50 } : { kcal: 2000, p: 120, fib: 32, c: 245, f: 60 };
+    return {
+      kcal: Number(t && t.kcal) || defP.kcal,
+      p: Number(t && t.p) || defP.p,
+      fib: Number(t && t.fib) || defP.fib,
+      c: Number(t && t.c) || defP.c,
+      f: Number(t && t.f) || defP.f
+    };
+  }
+  function partnerPendingHTML() {
+    const upd = PT.pending && PT.pending[activeDate];
+    if (!upd) return "";
+    const s = sum(upd.items || []);
+    const mealCnt = new Set((upd.items || []).map(l => normMeal(l.meal))).size;
+    return '<div class="pt-card" id="partnerPendingCard">' +
+      '<div class="pt-head"><span class="pt-av">' + esc((upd.fromName || "P").charAt(0).toUpperCase()) + '</span>' +
+      '<div class="row-main"><div class="row-name"><b>' + esc(upd.fromName || "Partner") + ' sent a chart update</b></div>' +
+      '<div class="row-sub">' + esc(niceDate(activeDate)) + ' · ' + mealCnt + ' meal' + (mealCnt === 1 ? '' : 's') + ' · ' + k(s.kcal) + ' kcal · ' + g(s.p) + 'g P</div></div></div>' +
+      '<div class="pt-acts">' +
+      '<button type="button" class="btn btn-primary sm" data-act="pt-apply-pending" data-date="' + activeDate + '">Apply update</button>' +
+      '<button type="button" class="btn btn-tonal sm" data-act="pt-dismiss-pending" data-date="' + activeDate + '">Keep mine</button>' +
+      '</div></div>';
   }
   function partnerStripHTML() {
     const p = getPartner();
     if (!p) return "";
     const logs = partnerDayLogs(activeDate, p);
-    if (!logs.length) return "";
-    const s = sum(logs);
-    const mealCnt = new Set(logs.map(l => l.meal)).size;
+    const myLogs = dayLogs(activeDate);
     const init = esc((p.displayName || "P").charAt(0).toUpperCase());
     const dayLbl = activeDate === todayIso() ? "Today" : niceDate(activeDate);
-    if (!dayLogs(activeDate).length) {
+    if (!logs.length) {
+      return '<div class="pt-card" id="partnerCard">' +
+        '<div class="pt-head"><span class="pt-av">' + init + '</span>' +
+        '<div class="row-main"><div class="row-name"><b>' + esc(p.displayName) + '’s chart</b> · ' + esc(dayLbl) + '</div>' +
+        '<div class="row-sub">Not logged yet · prep &amp; edit from here</div></div></div>' +
+        '<div class="pt-acts">' +
+        (myLogs.length ? '<button type="button" class="btn btn-primary sm" data-act="pe-open-copy" data-date="' + activeDate + '">' + I.copy + 'Copy mine</button>' : '') +
+        '<button type="button" class="btn btn-tonal sm" data-act="pe-open" data-date="' + activeDate + '">Edit chart</button>' +
+        '</div></div>';
+    }
+    const s = sum(logs);
+    const mealCnt = new Set(logs.map(l => l.meal)).size;
+    if (!myLogs.length) {
       return '<div class="pt-card" id="partnerCard">' +
         '<div class="pt-head"><span class="pt-av">' + init + '</span>' +
         '<div class="row-main"><div class="row-name"><b>' + esc(p.displayName) + '’s chart</b> · ' + esc(dayLbl) + '</div>' +
         '<div class="row-sub">' + mealCnt + ' meal' + (mealCnt === 1 ? '' : 's') + ' · ' + k(s.kcal) + ' kcal · ' + g(s.p) + 'g protein</div></div></div>' +
         '<div class="pt-acts">' +
         '<button type="button" class="btn btn-primary sm" data-act="pt-copy-day" data-date="' + activeDate + '">' + I.copy + 'Copy full day</button>' +
-        '<button type="button" class="btn btn-tonal sm" data-act="open-partner" data-date="' + activeDate + '">View / pick meals</button>' +
+        '<button type="button" class="btn btn-tonal sm" data-act="open-partner" data-date="' + activeDate + '">View / edit</button>' +
         '</div></div>';
     }
-    return '<button type="button" class="wt-strip" id="partnerCard" data-act="open-partner" data-date="' + activeDate + '">' +
-      '<span class="pt-av">' + init + '</span>' +
-      '<span class="row-main"><span class="row-name" style="display:block">' + esc(p.displayName) + '’s chart · ' + esc(dayLbl) + '</span>' +
-      '<span class="row-sub" style="display:block">' + mealCnt + ' meal' + (mealCnt === 1 ? '' : 's') + ' · ' + k(s.kcal) + ' kcal · Copy or swap items</span></span>' +
-      I.fwd + '</button>';
+    return '<div class="pt-card" id="partnerCard">' +
+      '<div class="pt-head"><span class="pt-av">' + init + '</span>' +
+      '<div class="row-main"><div class="row-name"><b>' + esc(p.displayName) + '’s chart</b> · ' + esc(dayLbl) + '</div>' +
+      '<div class="row-sub">' + mealCnt + ' meal' + (mealCnt === 1 ? '' : 's') + ' · ' + k(s.kcal) + ' kcal · ' + g(s.p) + 'g protein</div></div></div>' +
+      '<div class="pt-acts">' +
+      '<button type="button" class="btn btn-tonal sm" data-act="pe-open" data-date="' + activeDate + '">Edit chart</button>' +
+      '<button type="button" class="btn btn-text sm" style="border:1px solid var(--fc-border)" data-act="open-partner" data-date="' + activeDate + '">View / copy</button>' +
+      '</div></div>';
   }
   function histPartnerCardHTML() {
     const p = getPartner();
@@ -4874,7 +5054,7 @@
         '<button type="button" class="btn btn-tonal sm" style="white-space:nowrap;flex-shrink:0" data-act="pt-copy-day" data-date="' + dt + '">' + I.copy + 'Copy to ' + esc(target) + '</button></div>';
     }).join("");
     return '<div class="card" id="histPartnerCard"><div class="meal-h"><div><div class="meal-name">' + esc(p.displayName) + '’s shared charts</div>' +
-      '<div class="meal-meta">' + dates.length + ' day' + (dates.length === 1 ? '' : 's') + ' available · copy &amp; swap to fit your goals</div></div>' +
+      '<div class="meal-meta">' + dates.length + ' day' + (dates.length === 1 ? '' : 's') + ' available · copy, swap or edit</div></div>' +
       '<button type="button" class="btn btn-tonal sm" style="white-space:nowrap;flex-shrink:0" data-act="open-partner" data-date="' + dates[0] + '">Browse</button></div>' +
       '<div style="margin-top:6px">' + rows + '</div></div>';
   }
@@ -4898,7 +5078,11 @@
     const logs = partnerDayLogs(dt, p);
     const s = sum(logs);
     const target = niceDate(activeDate);
-    let html = '<div class="note" style="margin-top:0">Copy the full day or individual meals into <b>' + esc(target) + '</b>, then tap any item to resize its portion or <b>Swap</b> it.</div>';
+    let html = '<div class="mp-actions" style="margin:0 0 10px">' +
+      '<button type="button" class="btn btn-tonal sm" data-act="pe-open" data-date="' + dt + '">Edit ' + esc(p.displayName) + '’s chart</button>' +
+      (dayLogs(dt).length ? '<button type="button" class="btn btn-text sm" style="border:1px solid var(--fc-border)" data-act="pe-open-copy" data-date="' + dt + '">' + I.copy + 'Copy mine &amp; edit</button>' : '') +
+      '</div>' +
+      '<div class="note" style="margin-top:0">Copy meals into <b>' + esc(target) + '</b>, or tap <b>Edit</b> above to adjust ' + esc(p.displayName) + '’s chart directly.</div>';
     if (dates.length) {
       html += '<div class="chips" style="margin:8px 0 12px">' + dates.slice(0, 10).map(d =>
         '<button type="button" class="chip" data-act="pt-date" data-date="' + d + '" aria-pressed="' + (d === dt) + '">' + esc(niceDate(d)) + '</button>'
@@ -4953,6 +5137,239 @@
     const e = addLog(activeDate, ml, it ? it.name : l.name, it ? refOf(it) : l.ref, l.qty, l.unit);
     render();
     snack("Copied " + shortName(e.name) + " to " + MEAL_LABEL[ml], "Undo", () => { removeLogs([e.id]); render(); });
+  }
+
+  // ---- Partner Chart Editor (copy mine -> adjust qty / swap / add -> sync to partner) ----
+  const PE_QUICK = [
+    ["Low Fat Paneer", 100, "g"],
+    ["Rice, Dry Uncooked", 50, "g"],
+    ["Whole Egg", 2, "piece"],
+    ["Curd (Plain Yogurt, Whole Milk)", 100, "g"],
+    ["Whey Protein (30g serving)", 30, "g"],
+    ["Milk (240ml Glass)", 100, "ml"]
+  ];
+  function peCloneItems(list) {
+    return (list || []).filter(l => l && l.name && l.ref).map(l => ({
+      eid: uid(), meal: normMeal(l.meal), name: String(l.name),
+      qty: Number(l.qty) || 0, unit: normUnit(l.unit || l.ref.base_unit || "g"),
+      ref: refOf(l.ref)
+    }));
+  }
+  function openPartnerEditor(date, opts) {
+    const p = getPartner();
+    if (!p) { snack("Connect partner sync first"); return; }
+    const dt = date || activeDate;
+    const copyMine = !!(opts && opts.copyMine);
+    const baseItems = copyMine ? peCloneItems(dayLogs(dt)) : peCloneItems(partnerDayLogs(dt, p));
+    PT.edit = { date: dt, items: baseItems, pickMeal: "", swapId: "", q: "" };
+    if (isOpen("partner")) closeSheet("partner", true);
+    const html = sheetHead("Edit " + esc(p.displayName) + "’s chart · " + esc(niceDate(dt)), "pt-edit") +
+      '<div class="sheet-body" id="peBody"></div><div class="sheet-foot" id="peFoot"></div>';
+    openSheet("pt-edit", html, { tall: true, onClose: () => { PT.edit = null; } });
+    renderPartnerEditor();
+  }
+  function peSearchResultsHTML(q, forSwap) {
+    const ql = String(q || "").trim().toLowerCase();
+    let list = allFoods().filter(f => !ql || f.name.toLowerCase().includes(ql));
+    if (forSwap && !ql) {
+      const protFirst = list.filter(f => /low fat paneer|whole egg|whey|curd|toor dal|moong|rajma|chole|tempayy|sattu/i.test(f.name));
+      const rest = list.filter(f => !protFirst.includes(f));
+      list = protFirst.concat(rest);
+    }
+    list = list.slice(0, 14);
+    if (!list.length) return '<div class="small muted" style="padding:8px 4px">No matching foods in catalogue.</div>';
+    return list.map(f => {
+      const pq = preferredQty(f), m = calc(refOf(f), pq.qty, pq.unit);
+      return '<button type="button" class="mp-pick-row" data-act="pe-pick-food" data-name="' + esc(f.name) + '" data-q="' + pq.qty + '" data-u="' + esc(pq.unit) + '">' +
+        '<span>' + esc(shortName(f.name)) + ' <span class="muted small">· ' + esc(qtyLabel(pq.qty, pq.unit)) + '</span></span>' +
+        '<span class="num small muted">' + k(m.kcal) + ' kcal · ' + g(m.p) + 'g P</span></button>';
+    }).join("");
+  }
+  function peRenderSearchResults() {
+    const box = $("#peRes");
+    if (box && PT.edit) box.innerHTML = peSearchResultsHTML(PT.edit.q, !!PT.edit.swapId);
+  }
+  function peRenderDynamic() {
+    const p = getPartner(), E = PT.edit;
+    if (!p || !E) return;
+    const tg = partnerTargets(p), tot = sum(E.items);
+    const bars = $("#peBars");
+    if (bars) bars.innerHTML = mpTotRow("Kcal", tot.kcal, tg.kcal, "", "") + mpTotRow("Protein", tot.p, tg.p, "g", "") + mpTotRow("Fiber", tot.fib, tg.fib, "g", "gold") + mpTotRow("Carbs", tot.c, tg.c, "g", "") + mpTotRow("Fat", tot.f, tg.f, "g", "gold");
+    MEALS.forEach(m => {
+      const ms = sum(E.items.filter(it => it.meal === m));
+      const el = document.querySelector('[data-pe-meal-tot="' + m + '"]');
+      if (el) el.textContent = k(ms.kcal) + " kcal · " + g(ms.p) + "g P";
+    });
+    E.items.forEach(it => {
+      const mm = calc(it.ref, it.qty, it.unit);
+      const sub = document.querySelector('[data-pe-sub="' + it.eid + '"]');
+      if (sub) sub.textContent = k(mm.kcal) + " kcal · " + g(mm.p) + "g P · " + g(mm.c) + "g C · " + g(mm.f) + "g F";
+    });
+    const foot = $("#peFoot");
+    if (foot) {
+      foot.innerHTML = '<div class="mp-foot"><div class="mp-foot-info"><b>' + esc(p.displayName) + ' · ' + k(tot.kcal) + ' / ' + k(tg.kcal) + ' kcal</b>' +
+        '<span class="muted num">P ' + g(tot.p) + '/' + tg.p + 'g · Fib ' + g(tot.fib) + 'g · ' + E.items.length + ' item' + (E.items.length === 1 ? '' : 's') + '</span></div>' +
+        '<button type="button" class="btn btn-primary sm" id="peSaveBtn" data-act="pe-save">Save to ' + esc(p.displayName) + '’s chart</button></div>';
+    }
+  }
+  function renderPartnerEditor() {
+    const p = getPartner(), E = PT.edit, body = $("#peBody");
+    if (!p || !E || !body) return;
+    const st = body.scrollTop;
+    const dt = E.date, myHas = dayLogs(dt).length > 0, ptHas = partnerDayLogs(dt, p).length > 0;
+    const tg = partnerTargets(p), tot = sum(E.items);
+    let h = '<div class="mp-day-tools">' +
+      (myHas ? '<button type="button" class="btn btn-tonal sm" data-act="pe-copy-mine">' + I.copy + 'Copy my ' + esc(niceDate(dt)) + '</button>' : '') +
+      (E.items.length ? '<button type="button" class="btn btn-text sm" style="border:1px solid var(--fc-border)" data-act="pe-autofit">✨ Smart-fit for ' + esc(p.displayName) + '</button>' : '') +
+      (ptHas ? '<button type="button" class="btn btn-text sm" style="border:1px solid var(--fc-border)" data-act="pe-load-cur">Load current</button>' : '') +
+      (E.items.length ? '<button type="button" class="btn btn-text sm" style="border:1px solid var(--fc-border)" data-act="pe-clear">Clear</button>' : '') +
+      '</div>';
+    h += '<div class="mp-sheet-card"><div class="mp-sec-title"><span class="mp-av P">' + esc((p.displayName || "P").charAt(0).toUpperCase()) + '</span>' + esc(p.displayName) + '’s targets <span class="muted small">· syncs to her login</span></div>' +
+      '<div class="mp-tot" id="peBars" style="margin-top:8px">' + mpTotRow("Kcal", tot.kcal, tg.kcal, "", "") + mpTotRow("Protein", tot.p, tg.p, "g", "") + mpTotRow("Fiber", tot.fib, tg.fib, "g", "gold") + mpTotRow("Carbs", tot.c, tg.c, "g", "") + mpTotRow("Fat", tot.f, tg.f, "g", "gold") + '</div>' +
+      '<div class="small muted" style="margin-top:8px">Tap a number to type exact weight (e.g. <b>50</b> g rice), <b>⇄</b> to swap (e.g. chicken → low-fat paneer), or <b>✕</b> to remove. ' + esc(p.displayName) + ' can still edit anytime from her login.</div></div>';
+    MEALS.forEach(meal => {
+      const its = E.items.filter(it => it.meal === meal);
+      const ms = sum(its), dot = { Breakfast: "bf", Lunch: "ln", Snack: "sn", Dinner: "dn" }[meal];
+      h += '<div class="mp-sheet-card"><div class="mp-meal-h" style="margin-top:0"><span class="mp-mdot ' + dot + '"></span>' + MEAL_LABEL[meal] + '<span class="k num" data-pe-meal-tot="' + meal + '">' + k(ms.kcal) + ' kcal · ' + g(ms.p) + 'g P</span></div>';
+      if (!its.length) h += '<div class="small muted" style="padding:6px 0 2px">No items in ' + MEAL_LABEL[meal] + ' yet</div>';
+      its.forEach(it => {
+        const mm = calc(it.ref, it.qty, it.unit);
+        h += '<div class="pe-item"><div class="pe-nm">' + esc(shortName(it.name)) + '<small data-pe-sub="' + it.eid + '">' + k(mm.kcal) + ' kcal · ' + g(mm.p) + 'g P · ' + g(mm.c) + 'g C · ' + g(mm.f) + 'g F</small></div>' +
+          '<div class="pe-stp"><button type="button" data-act="pe-dec" data-eid="' + it.eid + '" aria-label="Less">−</button>' +
+          '<input class="pe-qty" inputmode="decimal" data-pe-qty="' + it.eid + '" value="' + esc(q1(it.qty)) + '" aria-label="Quantity"><span class="pe-unit">' + esc(unitLabel(it.unit)) + '</span>' +
+          '<button type="button" data-act="pe-inc" data-eid="' + it.eid + '" aria-label="More">+</button></div>' +
+          '<button type="button" class="pe-icbtn swap" data-act="pe-swap" data-eid="' + it.eid + '" title="Swap item" aria-label="Swap ' + esc(it.name) + '">⇄</button>' +
+          '<button type="button" class="pe-icbtn" data-act="pe-rm" data-eid="' + it.eid + '" title="Remove" aria-label="Remove ' + esc(it.name) + '">✕</button></div>';
+        if (E.swapId === it.eid) {
+          h += '<div class="mp-pick-box"><div class="small muted" style="margin-bottom:6px">Swap <b>' + esc(shortName(it.name)) + '</b> with…</div>' +
+            '<div class="mp-row"><input id="peSearch" class="mp-pick-in" placeholder="Search food (e.g. Low Fat Paneer)…" value="' + esc(E.q) + '" autocomplete="off"><button type="button" class="mp-rm" data-act="pe-pick-close" aria-label="Close">✕</button></div>' +
+            '<div class="mp-pick-res" id="peRes">' + peSearchResultsHTML(E.q, true) + '</div></div>';
+        }
+      });
+      h += '<div class="mp-addx">' + PE_QUICK.map(([nm, q, u]) => '<button type="button" data-act="pe-qadd" data-meal="' + meal + '" data-name="' + esc(nm) + '" data-q="' + q + '" data-u="' + u + '">+ ' + esc(shortName(nm)) + '</button>').join("") +
+        '<button type="button" data-act="pe-add-open" data-meal="' + meal + '" style="border-style:solid;color:var(--fc-primary)">+ Search food</button></div>';
+      if (E.pickMeal === meal && !E.swapId) {
+        h += '<div class="mp-pick-box"><div class="mp-row"><input id="peSearch" class="mp-pick-in" placeholder="Search catalogue (e.g. Low Fat Paneer, Dal, Roti)…" value="' + esc(E.q) + '" autocomplete="off"><button type="button" class="mp-rm" data-act="pe-pick-close" aria-label="Close">✕</button></div>' +
+          '<div class="mp-pick-res" id="peRes">' + peSearchResultsHTML(E.q, false) + '</div></div>';
+      }
+      h += '</div>';
+    });
+    body.innerHTML = h;
+    body.scrollTop = st;
+    peRenderDynamic();
+  }
+  function peAutofit() {
+    const E = PT.edit, p = getPartner();
+    if (!E || !p) return;
+    let removedChick = false;
+    const next = [];
+    E.items.forEach(it => {
+      if (/chicken/i.test(it.name)) { removedChick = true; return; }
+      const copy = { ...it };
+      if (/^rice\b|rice, dry/i.test(copy.name) && isMass(copy.unit)) {
+        const cap = copy.meal === "Dinner" ? 30 : 50;
+        if (copy.qty > cap) copy.qty = cap;
+      }
+      if (/whey protein \(1 scoop\)/i.test(copy.name)) {
+        const wp = foodByName("Whey Protein (30g serving)");
+        if (wp) { copy.name = wp.name; copy.ref = refOf(wp); copy.qty = 30; copy.unit = "g"; }
+      }
+      next.push(copy);
+    });
+    if (removedChick && !next.some(it => it.meal === "Dinner" && /paneer/i.test(it.name))) {
+      const pan = foodByName("Low Fat Paneer") || { name: "Low Fat Paneer", base_qty: 100, base_unit: "g", kcal: 204, protein_g: 25, carbs_g: 6, fat_g: 9, fiber_g: 0 };
+      next.push({ eid: uid(), meal: "Dinner", name: pan.name, qty: 100, unit: "g", ref: refOf(pan) });
+    }
+    E.items = next;
+    renderPartnerEditor();
+    snack("Smart-fitted for " + p.displayName + " — adjust anything & tap Save");
+  }
+  function savePartnerEdit() {
+    const p = getPartner(), E = PT.edit;
+    if (!p || !E) return null;
+    const dt = E.date, now = Date.now();
+    const clean = E.items.filter(it => it && it.name && Number(it.qty) > 0).map((it, idx) => ({
+      meal: normMeal(it.meal), name: it.name, qty: Number(it.qty), unit: normUnit(it.unit), ref: refOf(it.ref), t: now + idx
+    }));
+    if (!state.partnerUpdates) state.partnerUpdates = {};
+    state.partnerUpdates[dt] = { updatedAt: now, forUid: p.uid, byName: myDisplayName(), items: clean };
+    save();
+    if (FB.user && FB.authorized && FB.db) pushCloud(true);
+    closeSheet("pt-edit");
+    render();
+    const s = sum(clean);
+    snack("Saved to " + p.displayName + "’s chart · " + niceDate(dt) + " (" + k(s.kcal) + " kcal · " + g(s.p) + "g P)");
+    return state.partnerUpdates[dt];
+  }
+  function peHandleClick(a, el, d) {
+    const E = PT.edit;
+    switch (a) {
+      case "pe-open": openPartnerEditor(d.date || activeDate, { copyMine: false }); return true;
+      case "pe-open-copy": openPartnerEditor(d.date || activeDate, { copyMine: true }); return true;
+      case "pe-copy-mine": if (E) { E.items = peCloneItems(dayLogs(E.date)); E.swapId = ""; E.pickMeal = ""; renderPartnerEditor(); snack("Copied your " + niceDate(E.date) + " chart"); } return true;
+      case "pe-load-cur": if (E) { E.items = peCloneItems(partnerDayLogs(E.date)); E.swapId = ""; E.pickMeal = ""; renderPartnerEditor(); snack("Loaded current chart"); } return true;
+      case "pe-clear": if (E) { E.items = []; E.swapId = ""; E.pickMeal = ""; renderPartnerEditor(); } return true;
+      case "pe-autofit": peAutofit(); return true;
+      case "pe-save": savePartnerEdit(); return true;
+      case "pe-inc": case "pe-dec": {
+        if (!E) return true;
+        const it = E.items.find(x => x.eid === d.eid); if (!it) return true;
+        const stp = stepFor(it.ref, it.unit);
+        it.qty = Math.max(0, Math.round((it.qty + (a === "pe-inc" ? stp : -stp)) * 100) / 100);
+        const inp = document.querySelector('[data-pe-qty="' + it.eid + '"]');
+        if (inp) inp.value = q1(it.qty);
+        peRenderDynamic();
+        return true;
+      }
+      case "pe-rm": {
+        if (!E) return true;
+        const idx = E.items.findIndex(x => x.eid === d.eid);
+        if (idx >= 0) { const rem = E.items.splice(idx, 1)[0]; if (E.swapId === d.eid) E.swapId = ""; renderPartnerEditor(); snack("Removed " + shortName(rem.name)); }
+        return true;
+      }
+      case "pe-swap": {
+        if (!E) return true;
+        E.swapId = E.swapId === d.eid ? "" : d.eid; E.pickMeal = ""; E.q = "";
+        renderPartnerEditor();
+        const inp = $("#peSearch"); if (inp) inp.focus();
+        return true;
+      }
+      case "pe-add-open": {
+        if (!E) return true;
+        E.pickMeal = E.pickMeal === d.meal ? "" : d.meal; E.swapId = ""; E.q = "";
+        renderPartnerEditor();
+        const inp = $("#peSearch"); if (inp) inp.focus();
+        return true;
+      }
+      case "pe-pick-close": if (E) { E.swapId = ""; E.pickMeal = ""; E.q = ""; renderPartnerEditor(); } return true;
+      case "pe-qadd": {
+        if (!E) return true;
+        const f = foodByName(d.name);
+        const ref = f ? refOf(f) : { base_qty: 100, base_unit: d.u || "g", kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0, fiber_g: 0 };
+        E.items.push({ eid: uid(), meal: normMeal(d.meal), name: f ? f.name : d.name, qty: Number(d.q) || ref.base_qty, unit: normUnit(d.u || ref.base_unit), ref });
+        renderPartnerEditor();
+        snack("Added " + shortName(f ? f.name : d.name));
+        return true;
+      }
+      case "pe-pick-food": {
+        if (!E) return true;
+        const f = foodByName(d.name); if (!f) return true;
+        const qty = Number(d.q) || preferredQty(f).qty, unit = normUnit(d.u || preferredQty(f).unit);
+        if (E.swapId) {
+          const it = E.items.find(x => x.eid === E.swapId);
+          if (it) { const old = it.name; it.name = f.name; it.ref = refOf(f); it.qty = qty; it.unit = unit; snack("Swapped " + shortName(old) + " → " + shortName(f.name)); }
+          E.swapId = "";
+        } else if (E.pickMeal) {
+          E.items.push({ eid: uid(), meal: normMeal(E.pickMeal), name: f.name, qty, unit, ref: refOf(f) });
+          snack("Added " + shortName(f.name) + " to " + MEAL_LABEL[E.pickMeal]);
+          E.pickMeal = "";
+        }
+        E.q = "";
+        renderPartnerEditor();
+        return true;
+      }
+      default: return false;
+    }
   }
 
   // ---- Firebase SDK, private auth gate & Firestore sync ----
@@ -5171,7 +5588,7 @@
   async function authSignOut() {
     if (FB.timer || (FB.user && FB.authorized)) await pushCloud(true);
     if (PT.unsub) { try { PT.unsub(); } catch (e) {} PT.unsub = null; }
-    PT.members = [];
+    PT.members = []; PT.pending = {}; PT.edit = null;
     while (sheets.length) closeSheet(sheets[sheets.length - 1].id, true);
     if (FB.auth && FB.mod) await FB.mod.auth.signOut(FB.auth);
     FB.user = null; FB.authorized = false; FB.status = "idle"; FB.lastSync = 0; FB.gateErr = "";
@@ -5206,6 +5623,7 @@
     const a = el.dataset.act;
     const d = el.dataset;
     if (a.startsWith("mp-") && mpHandleClick(a, el, d)) return;
+    if (a.startsWith("pe-") && peHandleClick(a, el, d)) return;
     switch (a) {
       case "auth-login": authWithUsername(); break;
       case "auth-out": authSignOut(); break;
@@ -5225,6 +5643,8 @@
       case "pt-copy-day": copyPartnerDay(d.date); break;
       case "pt-copy-meal": copyPartnerMeal(d.date, d.meal); break;
       case "pt-copy-item": copyPartnerItem(d.date, d.meal, d.idx); break;
+      case "pt-apply-pending": applyPendingPartnerUpdate(d.date || activeDate); break;
+      case "pt-dismiss-pending": dismissPendingPartnerUpdate(d.date || activeDate); break;
       case "open-coach": openCoach(); break;
       case "co-send": { const inp = $("#coInput"); if (inp) { const v = inp.value; inp.value = ""; coachSend(v); } break; }
       case "co-chip": {
@@ -5425,6 +5845,13 @@
     if (t.id === "histSearch") { histQuery = t.value; renderHistoryList(); return; }
     if (t.id === "foodSearch") { foodsQuery = t.value; renderFoodsList(); return; }
     if (t.id === "mpFoodQ") { MP_UI.pickQ = t.value; mpRenderFoodPickerResults(); return; }
+    if (t.id === "peSearch" && PT.edit) { PT.edit.q = t.value; peRenderSearchResults(); return; }
+    if (t.dataset && t.dataset.peQty != null && PT.edit) {
+      const it = PT.edit.items.find(x => x.eid === t.dataset.peQty);
+      const x = parseFloat(t.value);
+      if (it) { it.qty = isFinite(x) && x >= 0 ? x : 0; peRenderDynamic(); }
+      return;
+    }
     if (t.id === "edQty" && ED) { const x = parseFloat(t.value); ED.qty = isFinite(x) && x >= 0 ? x : 0; renderEditorDynamic(); return; }
     if (t.dataset && t.dataset.parsedQty != null && AS && AS.parsed) {
       const i = Number(t.dataset.parsedQty); const p = AS.parsed[i]; const x = parseFloat(t.value);
@@ -5595,6 +6022,7 @@
     openLookup, lookupOnline, lookupAccept, setKeys, get KEYS() { return KEYS; }, get LK() { return LK; }, openCoach, coachSend, get CO() { return CO; }, backupPayload, parseCoachReply,
     FB, PT, requiresAuth, updateAuthGate, usernameToEmail, displayUsername, authWithUsername, mergeStates, parseFbConfigText, initCloud, pullAndMergeCloud, pushCloud, authSignOut, mealFrequent,
     buildPartnerSnapshot, publishPartnerChart, loadPartnerCharts, openPartnerSheet, copyPartnerDay, copyPartnerMeal, swapLog,
+    openPartnerEditor, savePartnerEdit, applyPendingPartnerUpdate, dismissPendingPartnerUpdate,
     setWeight, removeWeight, weightEntries, weightStats, rolling7Avg, openWeightSheet, get WT() { return WT; },
     MP: {
       ensurePlan: mpEnsurePlan, week: mpGetWeek, rules: mpGetRules, addRule: mpAddRule,
