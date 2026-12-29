@@ -1,4 +1,4 @@
-const CACHE_NAME = "fitcoach-shell-v14";
+const CACHE_NAME = "fitcoach-shell-v15";
 const SHELL_ASSETS = [
   "./",
   "./index.html",

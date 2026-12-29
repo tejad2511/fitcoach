@@ -418,9 +418,18 @@
   .mp-bubble li { margin: 2px 0; }
   .mp-bubble .mp-actions { margin-top: 10px; }
   .mp-day { cursor: pointer; padding: 14px 15px; width: 100%; text-align: left; display: block; }
-  .mp-day-top { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
-  .mp-day-top b { font-size: 16.5px; }
-  .mp-tag { margin-left: auto; font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--fc-chip); color: var(--fc-muted); white-space: nowrap; }
+  .mp-day.logged-day { border-color: color-mix(in srgb, var(--fc-ok) 32%, var(--fc-line)); }
+  .mp-day-top { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: nowrap; }
+  .mp-day-top b { font-size: 16.5px; flex-shrink: 0; }
+  .mp-day-top > span.small { white-space: nowrap; flex-shrink: 0; }
+  .mp-day-acts { margin-left: auto; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .mp-today-badge { font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 999px; background: var(--fc-tonal); color: var(--fc-on-tonal); white-space: nowrap; flex-shrink: 0; }
+  .mp-shuf-btn { font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--fc-border); background: var(--fc-bg); color: var(--fc-primary); white-space: nowrap; flex-shrink: 0; line-height: 1.2; cursor: pointer; display: inline-flex; align-items: center; gap: 3px; }
+  .mp-shuf-btn:active { background: var(--fc-tonal); }
+  .mp-shuf-btn:disabled { opacity: .55; cursor: default; }
+  .mp-logged-strip { font-size: 12.5px; color: var(--fc-muted); background: var(--fc-chip); border: 1px solid var(--fc-line); border-radius: 12px; padding: 8px 11px; margin: 0 0 10px; line-height: 1.4; }
+  .mp-logged-strip b { color: var(--fc-fg); font-weight: 600; }
+  .mp-tag { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--fc-chip); color: var(--fc-muted); white-space: nowrap; flex-shrink: 0; }
   .mp-tag.curry { color: var(--mp-sn); }
   .mp-tag.dal { color: var(--mp-ln); }
   .mp-mrow { display: grid; grid-template-columns: 8px 94px 1fr; gap: 8px; align-items: baseline; padding: 3px 0; font-size: 14px; }
@@ -2083,6 +2092,7 @@
   const MP_DAYS_L = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
   const MP_DEFAULT_RULES = [
     "Potato or beetroot — only once a week",
+    "Starchy dishes (potato / beetroot) on Mon–Tue only",
     "Sambar at least once a week",
     "Chicken curry on Sundays",
     "Don't repeat the same dish in a week",
@@ -2134,23 +2144,23 @@
 
   // Dish library (built-in Andhra + North Indian defaults)
   const MP_BF = {
-    egg_dosa_tom:  { n: "Egg dosa + tomato chutney", pr: 1, egg: 1, items: [["batter", 150, 100], ["egg", 2, 2], ["tomato", 60, 50], ["oil", 10, 8]] },
-    egg_dosa_pea:  { n: "Egg dosa + peanut chutney", pr: 1, egg: 1, items: [["batter", 150, 100], ["egg", 2, 2], ["peanut", 30, 20], ["oil", 10, 8]] },
-    prot_dosa_pea: { n: "Protein dosa + peanut chutney", pr: 1, ferm: 1, items: [["batterP", 175, 125], ["peanut", 30, 20], ["oil", 8, 6]] },
-    paneer_par:    { n: "Paneer paratha", pr: 1, paneer: 1, ni: 1, items: [["atta", 50, 50], ["paneer", 50, 50], ["oil", 10, 8]] },
-    bread_omelet:  { n: "Bread omelette", pr: 1, egg: 1, items: [["bread", 2, 3], ["egg", 2, 2], ["onion", 20, 20], ["oil", 8, 6]] },
-    paneer_sand:   { n: "Paneer sandwich", pr: 1, paneer: 1, items: [["bread", 2, 2], ["paneer", 60, 50], ["tomato", 30, 30], ["oil", 5, 5]] },
-    french_toast:  { n: "French toast", pr: 1, egg: 1, items: [["bread", 3, 2], ["egg", 2, 2], ["milkT", 30, 30], ["oil", 6, 5]] },
+    egg_dosa_tom:  { n: "Egg dosa + tomato chutney", pr: 1, egg: 1, items: [["batter", 150, 100], ["egg", 2, 2], ["tomato", 60, 50], ["oil", 10, 10]] },
+    egg_dosa_pea:  { n: "Egg dosa + peanut chutney", pr: 1, egg: 1, items: [["batter", 150, 100], ["egg", 2, 2], ["peanut", 35, 25], ["oil", 10, 10]] },
+    prot_dosa_pea: { n: "Protein dosa + peanut chutney", pr: 1, ferm: 1, items: [["batterP", 175, 125], ["peanut", 35, 25], ["oil", 10, 8]] },
+    paneer_par:    { n: "Paneer paratha", pr: 1, paneer: 1, ni: 1, items: [["atta", 50, 50], ["paneer", 50, 50], ["oil", 10, 10]] },
+    bread_omelet:  { n: "Bread omelette", pr: 1, egg: 1, items: [["bread", 2, 2], ["egg", 2, 2], ["onion", 20, 20], ["oil", 10, 10]] },
+    paneer_sand:   { n: "Paneer sandwich", pr: 1, paneer: 1, items: [["bread", 2, 2], ["paneer", 50, 50], ["tomato", 30, 30], ["oil", 10, 8]] },
+    french_toast:  { n: "French toast", pr: 1, egg: 1, items: [["bread", 2, 2], ["egg", 2, 2], ["milkT", 30, 30], ["oil", 10, 8]] },
     egg_noodles:   { n: "Egg noodles", pr: 1, egg: 1, items: [["noodle", 60, 50], ["egg", 2, 2], ["beans", 40, 40], ["onion", 30, 30], ["oil", 10, 8]] },
     idli_sambar:   { n: "Idli + sambar", ferm: 1, items: [["idli", 4, 3], ["toor", 15, 12], ["drum", 30, 30], ["tomato", 30, 30], ["oil", 3, 3]] },
-    dosa_pea:      { n: "Dosa + peanut chutney", ferm: 1, items: [["batter", 200, 125], ["peanut", 35, 25], ["oil", 10, 8]] },
+    dosa_pea:      { n: "Dosa + peanut chutney", ferm: 1, items: [["batter", 200, 100], ["peanut", 35, 25], ["oil", 10, 10]] },
     idli_pea:      { n: "Idli + peanut chutney", ferm: 1, items: [["idli", 4, 3], ["peanut", 25, 20], ["oil", 3, 3]] },
     idli_tom:      { n: "Idli + tomato chutney", ferm: 1, items: [["idli", 4, 3], ["tomato", 60, 50], ["oil", 4, 3]] },
-    poha:          { n: "Poha with peanuts", items: [["poha", 50, 50], ["peanut", 20, 20], ["onion", 30, 30], ["oil", 10, 8]] },
-    upma:          { n: "Upma (bansi ravva) + peanut chutney", items: [["sooji", 50, 50], ["peanut", 25, 20], ["onion", 30, 30], ["oil", 10, 8]] },
-    sattu_par:     { n: "Sattu paratha", ni: 1, items: [["atta", 40, 40], ["sattu", 30, 25], ["oil", 10, 8]] },
-    aloo_par:      { n: "Aloo paratha", ni: 1, items: [["atta", 60, 50], ["potato", 80, 60], ["oil", 10, 8]] },
-    sabudana:      { n: "Sabudana khichdi", items: [["sago", 40, 60], ["peanut", 10, 20], ["oil", 10, 8]] }
+    poha:          { n: "Poha with peanuts", items: [["poha", 50, 50], ["peanut", 20, 25], ["onion", 30, 30], ["oil", 10, 10]] },
+    upma:          { n: "Upma (bansi ravva) + peanut chutney", items: [["sooji", 50, 50], ["peanut", 25, 25], ["onion", 30, 30], ["oil", 10, 10]] },
+    sattu_par:     { n: "Sattu paratha", ni: 1, items: [["atta", 50, 50], ["sattu", 30, 20], ["oil", 10, 10]] },
+    aloo_par:      { n: "Aloo paratha", ni: 1, starchy: 1, items: [["atta", 50, 50], ["potato", 80, 60], ["oil", 10, 10]] },
+    sabudana:      { n: "Sabudana khichdi", starchy: 1, items: [["sago", 40, 60], ["peanut", 15, 25], ["oil", 10, 10]] }
   };
   const MP_BOOST = { none: { n: "None", items: [] }, egg2: { n: "+2 boiled eggs", items: [["egg", 2, 2]] }, pan50: { n: "+50 g paneer", items: [["paneer", 50, 50]] } };
   const MP_DAL = {
@@ -2167,8 +2177,8 @@
     bendakaya: { n: "Bendakaya fry", items: [["okra", 100, 100]] },
     beans:     { n: "Beans fry", items: [["beans", 100, 100]] },
     broccoli:  { n: "Broccoli fry", items: [["broc", 100, 100]] },
-    potato:    { n: "Potato fry", items: [["potato", 100, 80]] },
-    beetroot:  { n: "Beetroot fry", items: [["beet", 100, 100]] }
+    potato:    { n: "Potato fry", starchy: 1, items: [["potato", 100, 80]] },
+    beetroot:  { n: "Beetroot fry", starchy: 1, items: [["beet", 100, 100]] }
   };
   const MP_CURRY = {
     egg_curry:     { n: "Egg curry", egg: 1, items: [["egg", 2, 2], ["onion", 40, 30], ["tomato", 40, 30]] },
@@ -2178,16 +2188,16 @@
     methi_paneer:  { n: "Methi paneer", paneer: 1, ni: 1, items: [["paneer", 100, 100], ["methi", 30, 30], ["onion", 30, 25]] },
     paneer_masala: { n: "Paneer masala", paneer: 1, ni: 1, items: [["paneer", 100, 100], ["onion", 40, 30], ["tomato", 40, 30]] },
     drumstick:     { n: "Drumstick curry", items: [["drum", 100, 80], ["onion", 30, 25], ["tomato", 40, 30]] },
-    aloo:          { n: "Aloo curry", items: [["potato", 120, 100], ["onion", 30, 25], ["tomato", 40, 30]] },
+    aloo:          { n: "Aloo curry", starchy: 1, items: [["potato", 120, 100], ["onion", 30, 25], ["tomato", 40, 30]] },
     egg_bhurji_b:  { n: "Boiled-egg bhurji", egg: 1, items: [["egg", 3, 2], ["onion", 50, 40]] },
     egg_bhurji:    { n: "Egg bhurji", egg: 1, items: [["egg", 3, 2], ["onion", 40, 30], ["tomato", 30, 30]] }
   };
   const MP_RICE = { plain: { n: "Plain rice" }, bagara: { n: "Bagara rice" }, jeera: { n: "Jeera rice" }, none: { n: "No rice" } };
   const MP_PSTART = {
-    paneer_tikka:  { n: "Paneer tikka", items: [["paneer", 100, 100], ["curd", 30, 30], ["besan", 10, 10], ["onion", 30, 30], ["oil", 5, 5]] },
-    paneer_chilli: { n: "Paneer chilli", items: [["paneer", 100, 100], ["onion", 40, 40], ["besan", 10, 10], ["oil", 6, 6]] },
-    paneer_pasta:  { n: "Paneer pasta", items: [["paneer", 80, 80], ["pasta", 35, 35], ["tomato", 60, 60], ["cheese", 1, 1], ["oil", 5, 5]] },
-    cheese_paneer: { n: "Cheese paneer", items: [["paneer", 100, 100], ["cheese", 1, 1], ["corn", 100, 100], ["besan", 20, 20], ["oil", 6, 6]] },
+    paneer_tikka:  { n: "Paneer tikka", items: [["paneer", 100, 100], ["curd", 30, 30], ["besan", 10, 10], ["onion", 30, 30], ["oil", 8, 8]] },
+    paneer_chilli: { n: "Paneer chilli", items: [["paneer", 100, 100], ["onion", 40, 40], ["besan", 10, 10], ["oil", 10, 10]] },
+    paneer_pasta:  { n: "Paneer pasta", items: [["paneer", 80, 80], ["pasta", 35, 35], ["tomato", 60, 60], ["cheese", 1, 1], ["oil", 8, 8]] },
+    cheese_paneer: { n: "Cheese paneer", items: [["paneer", 100, 100], ["cheese", 1, 1], ["corn", 100, 100], ["besan", 20, 20], ["oil", 10, 10]] },
     none:          { n: "None", items: [] }
   };
   const MP_CATS = { bf: MP_BF, dal: MP_DAL, fry: MP_FRY, curry: MP_CURRY };
@@ -2236,8 +2246,9 @@
   ];
 
   // Runtime planner UI state
-  const mpPrefs = { exclude: new Set(), groups: [], noRepeat: false, pins: {}, fat: { T: 10, P: 10 }, parsed: [] };
-  const MP_UI = { ws: "", seg: "week", openWs: "", openI: -1, sheetWho: "", swapOpen: false, seed: 3, chat: [], proposal: null, aiBusy: false, yt: null, ytErr: "", pickMeal: "", pickQ: "" };
+  const mpIsStarchy = id => !!(MP_DISH[id] && MP_DISH[id].starchy);
+  const mpPrefs = { exclude: new Set(), groups: [], noRepeat: false, earlyStarch: true, earlyStarchRule: false, pins: {}, fat: { T: 10, P: 10 }, parsed: [] };
+  const MP_UI = { ws: "", seg: "week", openWs: "", openI: -1, sheetWho: "", swapOpen: false, seed: 3, chat: [], proposal: null, aiBusy: false, busyDay: -1, busyRest: false, yt: null, ytErr: "", pickMeal: "", pickQ: "" };
 
   const mpClone = o => JSON.parse(JSON.stringify(o));
   function mpWeekStart(dateStr) { const d = parseIso(dateStr || activeDate); return addDays(iso(d), -((d.getDay() + 6) % 7)); }
@@ -2379,6 +2390,10 @@
     const num = x => x == null ? NaN : (MP_NUMW[x] ?? parseInt(x, 10));
     let m;
     if (/\brepeat\b|\bonce each\b|\bno duplicate/.test(lc)) return { kind: "norepeat", text };
+    if (/(early\s+in\s+(the\s+)?week|mon\s*[-–—to]+\s*tue|monday\s*(or|and|\/|-|–|—)\s*tuesday)/i.test(lc) && /(starch|potato|aloo|beetroot|sabudana)/i.test(lc)) {
+      const stIds = Object.keys(MP_DISH).filter(id => MP_DISH[id].starchy);
+      return { kind: "earlyStarch", maxDay: 1, dishes: stIds, text };
+    }
     if ((m = lc.match(/(\d+)\s*g\b/)) && /\b(oil|ghee|fat)\b/.test(lc)) {
       const gVal = Math.max(0, Math.min(30, +m[1]));
       const ppl = mpPeople();
@@ -2408,10 +2423,11 @@
   }
   function mpCompileRules(list) {
     const arr = Array.isArray(list) ? list : mpGetRules();
-    mpPrefs.exclude.clear(); mpPrefs.groups = []; mpPrefs.noRepeat = false; mpPrefs.pins = {}; mpPrefs.fat = { T: 10, P: 10 }; mpPrefs.parsed = [];
+    mpPrefs.exclude.clear(); mpPrefs.groups = []; mpPrefs.noRepeat = false; mpPrefs.earlyStarch = true; mpPrefs.earlyStarchRule = false; mpPrefs.pins = {}; mpPrefs.fat = { T: 10, P: 10 }; mpPrefs.parsed = [];
     arr.forEach((t, ri) => {
       const r = mpParseRule(t); r.ri = ri; mpPrefs.parsed.push(r);
       if (r.kind === "norepeat") mpPrefs.noRepeat = true;
+      else if (r.kind === "earlyStarch") { mpPrefs.earlyStarch = true; mpPrefs.earlyStarchRule = true; }
       else if (r.kind === "fat") { if (r.who === "T" || r.who === "both") mpPrefs.fat.T = r.g; if (r.who === "P" || r.who === "both") mpPrefs.fat.P = r.g; }
       else if (r.kind === "exclude") r.dishes.forEach(id => mpPrefs.exclude.add(id));
       else if (r.kind === "min") mpPrefs.groups.push({ id: "r" + ri, ri, n: r.label, dishes: r.dishes, min: r.min, max: null, text: t });
@@ -2444,39 +2460,150 @@
   }
   function mpNewDay(type) { return { type, bf: "egg_dosa_tom", boost: "none", bfP: null, rice: "plain", pStarter: "paneer_tikka", snack: true, ov: { T: {}, P: {} }, extra: { T: [], P: [] } }; }
   function mpBlankDay() { return { type: "dal", bf: null, boost: "none", bfP: null, dal: null, fry: null, curry: null, rice: "plain", tStarter: false, pStarter: "none", snack: true, ov: { T: {}, P: {} }, extra: { T: [], P: [] } }; }
-  function mpCounts(wk, skipI) {
+  function mpDetectLoggedDishes(logs) {
+    const out = new Set();
+    if (!Array.isArray(logs) || !logs.length) return [];
+    const byMeal = { Breakfast: [], Lunch: [], Dinner: [] };
+    logs.forEach(l => {
+      if (!l || !l.name) return;
+      const m = normMeal(l.meal);
+      if (byMeal[m]) byMeal[m].push(l);
+    });
+    ["Lunch", "Dinner"].forEach(ml => {
+      const arr = byMeal[ml];
+      if (!arr.length) return;
+      const names = arr.map(l => String(l.name || "").toLowerCase());
+      const has = re => names.some(nm => re.test(nm));
+      const hasToor = has(/\btoor\b|\btur dal\b|\barhar\b/);
+      const hasOnionTom = has(/\bonion\b|\bpyaz\b/) && has(/\btomato\b|\btamatar\b/);
+      if (names.some(nm => (/\brajma\b|kidney bean/.test(nm)) && !/besan|mix/.test(nm))) out.add("dal:rajma");
+      if (names.some(nm => (/\bchole\b|chickpea|kala chana|kabuli/.test(nm)) && !/besan|mix|sattu/.test(nm))) out.add("curry:chole");
+      if (has(/\bmoong\b|green gram|pesar/)) out.add("dal:moong_makhani");
+      if (hasToor) {
+        if (has(/\bdrumstick\b|mulakkada/)) out.add("dal:sambar");
+        else if (has(/\bspinach\b|\bpalak\b/)) out.add("dal:palak_pappu");
+        else if (has(/\bmethi\b|fenugreek/)) out.add("dal:methi_pappu");
+        else if (has(/dosakaya|orange,\s*round/)) out.add("dal:dosakaya_pappu");
+        else if (has(/\btomato\b/)) out.add("dal:tomato_pappu");
+      } else if (has(/\bdrumstick\b|mulakkada/)) {
+        out.add("curry:drumstick");
+      }
+      if (has(/\bmushroom\b/)) out.add("curry:mushroom");
+      if (has(/\bkovai\b|dondakaya|tindora|ivy gourd/)) out.add("fry:dondakaya");
+      if (has(/ladies finger|bendakaya|\bokra\b|bhindi/)) out.add("fry:bendakaya");
+      if (names.some(nm => (/french beans|\bbeans\b/.test(nm)) && !/kidney|soya|\bsoy\b|rajma/.test(nm))) out.add("fry:beans");
+      if (has(/\bbroccoli\b/)) out.add("fry:broccoli");
+      if (names.some(nm => (/\bpotato\b|\baloo\b/.test(nm)) && !/sweet potato/.test(nm))) out.add("fry:potato");
+      if (has(/\bbeetroot\b|\bbeet\b/)) out.add("fry:beetroot");
+      if (has(/chicken with bone|chicken curry|chicken thigh/) || (arr.some(l => /chicken/i.test(l.name) && Number(l.qty) >= 140) && hasOnionTom)) out.add("curry:chicken");
+      if (arr.some(l => /\begg\b/i.test(l.name) && (Number(l.qty) >= 2 || hasOnionTom))) out.add("curry:egg_curry");
+      if (has(/\bpaneer\b/)) {
+        if (has(/\bmethi\b|fenugreek/)) out.add("curry:methi_paneer");
+        else if (hasOnionTom && !has(/\bcorn\b|maize|cheese slice/)) out.add("curry:paneer_masala");
+      }
+    });
+    const bf = byMeal.Breakfast;
+    if (bf.length) {
+      const bNames = bf.map(l => String(l.name || "").toLowerCase());
+      const bHas = re => bNames.some(nm => re.test(nm));
+      if (bHas(/\bsabudana\b|\bsago\b/)) out.add("bf:sabudana");
+      if (bHas(/\bpoha\b/)) out.add("bf:poha");
+      if (bHas(/\bsooji\b|\brava\b|\bravva\b|\bupma\b/)) out.add("bf:upma");
+      if (bHas(/\bsattu\b/)) out.add("bf:sattu_par");
+      if (bHas(/\bidli\b/)) out.add(bHas(/\btoor\b|drumstick/) ? "bf:idli_sambar" : "bf:idli_pea");
+      if (bHas(/protein dosa/)) out.add("bf:prot_dosa_pea");
+      else if (bHas(/dosa batter/)) out.add(bHas(/\begg\b/) ? (bHas(/peanut/) ? "bf:egg_dosa_pea" : "bf:egg_dosa_tom") : "bf:dosa_pea");
+      if (bNames.some(nm => (/\bpotato\b|\baloo\b/.test(nm)) && !/sweet potato/.test(nm)) && bHas(/\batta\b|wheat/)) out.add("bf:aloo_par");
+      else if (bHas(/\batta\b|wheat flour/) && bHas(/\bpaneer\b/)) out.add("bf:paneer_par");
+      if (bHas(/noodle/)) out.add("bf:egg_noodles");
+      if (bHas(/\bbread\b/) && bHas(/\begg\b/)) out.add("bf:bread_omelet");
+      else if (bHas(/\bbread\b/) && bHas(/\bpaneer\b/)) out.add("bf:paneer_sand");
+    }
+    return Array.from(out);
+  }
+  function mpWeekLoggedInfo(ws, wk) {
+    const byDay = [], allLoggedDishes = {}, loggedDays = [];
+    if (!ws) return { byDay, allLoggedDishes, loggedDays };
+    const pt = getPartner();
+    for (let i = 0; i < 7; i++) {
+      const date = addDays(ws, i);
+      const myL = dayLogs(date);
+      const ptL = pt ? partnerDayLogs(date, pt) : [];
+      const allL = myL.concat(ptL);
+      const dishSet = new Set(mpDetectLoggedDishes(allL));
+      const d = wk && wk[i];
+      if (d && !mpIsIgnored(date, "me") && allL.some(l => l.planTag && l.planTag.startsWith(date + ":"))) {
+        const bfSynced = allL.some(l => l.planTag === date + ":Breakfast");
+        const mainSynced = allL.some(l => l.planTag === date + ":Lunch" || l.planTag === date + ":Dinner");
+        mpDishIds(d).forEach(id => {
+          if (id.startsWith("bf:") ? bfSynced : mainSynced) dishSet.add(id);
+        });
+      }
+      const dishes = Array.from(dishSet);
+      const hasLogs = allL.length > 0;
+      const rawSummary = dishes.length
+        ? dishes.filter(id => MP_DISH[id]).slice(0, 2).map(id => MP_DISH[id].n).join(", ")
+        : (hasLogs ? allL.filter(l => !/oil|ghee|whey|milk/i.test(l.name)).slice(0, 2).map(l => shortName(l.name)).join(", ") : "");
+      byDay.push({ i, date, hasLogs, myHasLogs: myL.length > 0, dishes, rawSummary });
+      if (hasLogs) loggedDays.push(i);
+      dishes.forEach(id => { if (allLoggedDishes[id] == null) allLoggedDishes[id] = i; });
+    }
+    return { byDay, allLoggedDishes, loggedDays };
+  }
+  function mpCountsWithLogged(wk, ws, skipSet) {
+    const c = {};
+    const skip = skipSet instanceof Set ? skipSet : new Set(Array.isArray(skipSet) ? skipSet : (skipSet != null ? [skipSet] : []));
+    const logged = ws ? mpWeekLoggedInfo(ws, wk) : null;
+    for (let j = 0; j < 7; j++) {
+      if (skip.has(j)) continue;
+      if (logged && logged.byDay[j] && logged.byDay[j].hasLogs) {
+        logged.byDay[j].dishes.forEach(id => { c[id] = (c[id] || 0) + 1; });
+      } else if (wk && wk[j]) {
+        mpDishIds(wk[j]).forEach(id => { c[id] = (c[id] || 0) + 1; });
+      }
+    }
+    return c;
+  }
+  function mpCounts(wk, skipI, ws) {
+    if (ws) return mpCountsWithLogged(wk, ws, skipI != null && skipI >= 0 ? new Set([skipI]) : new Set());
     const c = {};
     (wk || []).forEach((d, i) => { if (i === skipI || !d) return; mpDishIds(d).forEach(id => { c[id] = (c[id] || 0) + 1; }); });
     return c;
   }
   const mpGCount = (gr, c) => gr.dishes.reduce((s, id) => s + (c[id] || 0), 0);
-  function mpAllowed(id, c, relax) {
+  function mpAllowed(id, c, relax, dayIdx, avoidIds) {
     if (mpPrefs.exclude.has(id)) return false;
+    if (relax === 0 && avoidIds && avoidIds.has(id)) return false;
+    if (relax <= 1 && mpPrefs.earlyStarch && Number.isInteger(dayIdx) && dayIdx > 1 && mpIsStarchy(id)) {
+      const pinnedHere = (mpPrefs.pins[dayIdx] || []).includes(id);
+      if (!pinnedHere) return false;
+    }
     if (relax > 1) return true;
     for (const gr of mpPrefs.groups) if (gr.dishes.includes(id) && gr.max != null && mpGCount(gr, c) >= gr.max) return false;
     if (!relax && mpPrefs.noRepeat && c[id]) return false;
     return true;
   }
   function mpRng(s) { return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
-  function mpPick(cat, keys, c, r) {
+  function mpPick(cat, keys, c, r, dayIdx, avoidIds) {
     const ks = keys.slice().sort(() => r() - 0.5);
-    for (let relax = 0; relax < 3; relax++) { const pick = ks.find(kk => mpAllowed(cat + ":" + kk, c, relax)); if (pick) return pick; }
-    return ks.find(kk => !mpPrefs.exclude.has(cat + ":" + kk)) || ks[0];
+    for (let relax = 0; relax < 3; relax++) { const pick = ks.find(kk => mpAllowed(cat + ":" + kk, c, relax, dayIdx, avoidIds)); if (pick) return pick; }
+    const nonStarch = (mpPrefs.earlyStarch && Number.isInteger(dayIdx) && dayIdx > 1) ? ks.filter(kk => !mpIsStarchy(cat + ":" + kk)) : ks;
+    return nonStarch.find(kk => !mpPrefs.exclude.has(cat + ":" + kk)) || ks.find(kk => !mpPrefs.exclude.has(cat + ":" + kk)) || ks[0];
   }
-  function mpFillMain(d, c, r) {
+  function mpFillMain(d, c, r, dayIdx, avoidIds) {
     if (d.type === "dal") {
-      d.dal = mpPick("dal", Object.keys(MP_DAL), c, r); c["dal:" + d.dal] = (c["dal:" + d.dal] || 0) + 1;
-      d.fry = mpPick("fry", Object.keys(MP_FRY), c, r); c["fry:" + d.fry] = (c["fry:" + d.fry] || 0) + 1;
+      d.dal = mpPick("dal", Object.keys(MP_DAL), c, r, dayIdx, avoidIds); c["dal:" + d.dal] = (c["dal:" + d.dal] || 0) + 1;
+      d.fry = mpPick("fry", Object.keys(MP_FRY), c, r, dayIdx, avoidIds); c["fry:" + d.fry] = (c["fry:" + d.fry] || 0) + 1;
       d.rice = "plain";
     } else {
-      d.curry = mpPick("curry", Object.keys(MP_CURRY), c, r); c["curry:" + d.curry] = (c["curry:" + d.curry] || 0) + 1;
+      d.curry = mpPick("curry", Object.keys(MP_CURRY), c, r, dayIdx, avoidIds); c["curry:" + d.curry] = (c["curry:" + d.curry] || 0) + 1;
       d.rice = (MP_CURRY[d.curry].chicken || MP_CURRY[d.curry].egg) ? "bagara" : (MP_CURRY[d.curry].ni ? "jeera" : "plain");
     }
     mpAutoStarters(d);
   }
-  function mpFillBf(d, c, r) {
+  function mpFillBf(d, c, r, dayIdx, avoidIds) {
     const h = mpMainHas(d), proteinMain = h.chicken || h.paneer || h.egg;
-    d.bf = mpPick("bf", proteinMain ? MP_OTHER_BF : MP_PROT_BF, c, r);
+    d.bf = mpPick("bf", proteinMain ? MP_OTHER_BF : MP_PROT_BF, c, r, dayIdx, avoidIds);
     c["bf:" + d.bf] = (c["bf:" + d.bf] || 0) + 1;
   }
   function mpAutoPlan() {
@@ -2491,8 +2618,8 @@
         if (cat === "bf") { wk[i].bf = kk; wk[i].bfFixed = 1; c[id] = (c[id] || 0) + 1; }
         else {
           if (cat === "curry") { wk[i].type = "curry"; wk[i].curry = kk; wk[i].rice = (MP_CURRY[kk].chicken || MP_CURRY[kk].egg) ? "bagara" : (MP_CURRY[kk].ni ? "jeera" : "plain"); }
-          else if (cat === "dal") { wk[i].type = "dal"; wk[i].dal = kk; wk[i].fry = wk[i].fry || mpPick("fry", Object.keys(MP_FRY), c, r); c["fry:" + wk[i].fry] = (c["fry:" + wk[i].fry] || 0) + 1; wk[i].rice = "plain"; }
-          else if (cat === "fry") { wk[i].type = "dal"; wk[i].dal = wk[i].dal || mpPick("dal", Object.keys(MP_DAL), c, r); c["dal:" + wk[i].dal] = (c["dal:" + wk[i].dal] || 0) + 1; wk[i].fry = kk; wk[i].rice = "plain"; }
+          else if (cat === "dal") { wk[i].type = "dal"; wk[i].dal = kk; wk[i].fry = wk[i].fry || mpPick("fry", Object.keys(MP_FRY), c, r, i); c["fry:" + wk[i].fry] = (c["fry:" + wk[i].fry] || 0) + 1; wk[i].rice = "plain"; }
+          else if (cat === "fry") { wk[i].type = "dal"; wk[i].dal = wk[i].dal || mpPick("dal", Object.keys(MP_DAL), c, r, i); c["dal:" + wk[i].dal] = (c["dal:" + wk[i].dal] || 0) + 1; wk[i].fry = kk; wk[i].rice = "plain"; }
           mpAutoStarters(wk[i]); wk[i].fixed = 1; c[id] = (c[id] || 0) + 1;
         }
       });
@@ -2502,41 +2629,141 @@
       while (mpGCount(gr, c) < gr.min && guard++ < 7) {
         const id = gr.dishes.find(x => !mpPrefs.exclude.has(x) && MP_DISH[x]); if (!id) break;
         const [cat, kk] = id.split(":");
+        const starchyOk = j => !(mpPrefs.earlyStarch && mpIsStarchy(id) && j > 1);
         if (cat === "bf") {
-          const cand = wk.map((d, i) => i).filter(i => !wk[i].bfFixed);
+          let cand = wk.map((d, i) => i).filter(i => !wk[i].bfFixed && starchyOk(i));
+          if (!cand.length) cand = wk.map((d, i) => i).filter(i => !wk[i].bfFixed);
           if (!cand.length) break;
           const i = cand[Math.floor(r() * cand.length)];
           wk[i].bf = kk; wk[i].bfFixed = 1; c[id] = (c[id] || 0) + 1;
           continue;
         }
         const wantType = cat === "curry" ? "curry" : "dal";
-        let cand = wk.map((d, i) => i).filter(i => !wk[i].fixed && !wk[i].preset && wk[i].type === wantType);
+        let cand = wk.map((d, i) => i).filter(i => !wk[i].fixed && !wk[i].preset && wk[i].type === wantType && starchyOk(i));
+        if (!cand.length) cand = wk.map((d, i) => i).filter(i => !wk[i].fixed && !wk[i].preset && starchyOk(i));
         if (!cand.length) cand = wk.map((d, i) => i).filter(i => !wk[i].fixed && !wk[i].preset);
         if (!cand.length) break;
         const i = cand[Math.floor(r() * cand.length)], d = wk[i];
         d.type = wantType;
-        if (cat === "dal") { d.dal = kk; c[id] = (c[id] || 0) + 1; d.fry = mpPick("fry", Object.keys(MP_FRY), c, r); c["fry:" + d.fry] = (c["fry:" + d.fry] || 0) + 1; d.rice = "plain"; }
-        else if (cat === "fry") { d.dal = mpPick("dal", Object.keys(MP_DAL), c, r); c["dal:" + d.dal] = (c["dal:" + d.dal] || 0) + 1; d.fry = kk; c[id] = (c[id] || 0) + 1; d.rice = "plain"; }
+        if (cat === "dal") { d.dal = kk; c[id] = (c[id] || 0) + 1; d.fry = mpPick("fry", Object.keys(MP_FRY), c, r, i); c["fry:" + d.fry] = (c["fry:" + d.fry] || 0) + 1; d.rice = "plain"; }
+        else if (cat === "fry") { d.dal = mpPick("dal", Object.keys(MP_DAL), c, r, i); c["dal:" + d.dal] = (c["dal:" + d.dal] || 0) + 1; d.fry = kk; c[id] = (c[id] || 0) + 1; d.rice = "plain"; }
         else { d.curry = kk; c[id] = (c[id] || 0) + 1; d.rice = (MP_CURRY[kk].chicken || MP_CURRY[kk].egg) ? "bagara" : (MP_CURRY[kk].ni ? "jeera" : "plain"); }
         mpAutoStarters(d); d.preset = 1;
       }
     });
-    wk.forEach(d => { if (!d.fixed && !d.preset) mpFillMain(d, c, r); });
+    wk.forEach((d, i) => { if (!d.fixed && !d.preset) mpFillMain(d, c, r, i); });
     const ps = ["paneer_tikka", "cheese_paneer", "paneer_chilli", "paneer_pasta"];
     let si = Math.floor(r() * 4);
-    wk.forEach(d => { if (!d.bfFixed) mpFillBf(d, c, r); if (d.pStarter !== "none") d.pStarter = ps[si++ % 4]; delete d.preset; delete d.fixed; delete d.bfFixed; });
+    wk.forEach((d, i) => { if (!d.bfFixed) mpFillBf(d, c, r, i); if (d.pStarter !== "none") d.pStarter = ps[si++ % 4]; delete d.preset; delete d.fixed; delete d.bfFixed; });
     return wk;
   }
-  function mpRegenDay(wk, i, what) {
-    const r = mpRng((Date.now() % 100000) + i), d = wk[i] || mpNewDay(i % 2 ? "curry" : "dal");
-    const c = mpCounts(wk, i);
-    if (what !== "bf") { mpFillMain(d, c, r); delete d.ytNote; }
-    if (what !== "main") mpFillBf(d, c, r);
+  function mpSmartShuffleDay(wk, ws, i, opts) {
+    const r = mpRng(((Date.now() % 100000) + (MP_UI.seed++) * 997 + i * 37));
+    const prev = wk[i] ? mpClone(wk[i]) : null;
+    const avoidIds = new Set(prev ? mpDishIds(prev) : []);
+    const c = mpCountsWithLogged(wk, ws, new Set([i]));
+    const d = wk[i] ? mpClone(wk[i]) : mpNewDay(i % 2 ? "curry" : "dal");
+    const what = (opts && opts.what) || "all";
+    if (what !== "bf") {
+      if (opts && opts.altType && prev && mpHasMain(prev)) {
+        const dalCnt = wk.filter((x, j) => j !== i && x && x.type === "dal").length;
+        const curCnt = wk.filter((x, j) => j !== i && x && x.type === "curry").length;
+        if (dalCnt >= 4) d.type = "curry";
+        else if (curCnt >= 4) d.type = "dal";
+      } else if (!prev || !mpHasMain(prev)) {
+        d.type = i % 2 ? "curry" : "dal";
+      }
+      if (d.type === "dal") { d.dal = null; d.fry = null; } else { d.curry = null; d.fry = null; }
+      mpFillMain(d, c, r, i, avoidIds);
+      delete d.ytNote;
+      delete d.starterManual;
+    }
+    if (what !== "main") mpFillBf(d, c, r, i, avoidIds);
+    const ps = ["paneer_tikka", "cheese_paneer", "paneer_chilli", "paneer_pasta"];
+    if (d.pStarter && d.pStarter !== "none") d.pStarter = ps.find(x => x !== (prev && prev.pStarter)) || ps[Math.floor(r() * 4)];
     d.ov = { T: {}, P: {} };
     wk[i] = d;
+    const logged = ws ? mpWeekLoggedInfo(ws, wk) : null;
+    const avoidedLogged = logged ? Object.keys(logged.allLoggedDishes).filter(id => logged.allLoggedDishes[id] !== i && MP_DISH[id]).map(id => MP_DISH[id].n) : [];
+    return { prev, next: d, avoidedLogged };
   }
-  function mpViolations(wk) {
-    const c = mpCounts(wk), v = [];
+  function mpRegenDay(wk, i, what, ws) {
+    return mpSmartShuffleDay(wk, ws, i, { what }).next;
+  }
+  function mpRestStartIdx(ws) {
+    const curWs = mpWeekStart(todayIso());
+    if (!ws || ws === curWs) {
+      const ti = mpDayIndex(todayIso()), tDate = todayIso();
+      const s = (dayLogs(tDate).length > 0 || mpIsIgnored(tDate, "me")) ? ti + 1 : ti;
+      return s <= 6 ? s : -1;
+    }
+    return ws > curWs ? 0 : -1;
+  }
+  function mpSmartReplanRest(wk, ws, startIdx) {
+    const s = Math.max(0, Number(startIdx) || 0);
+    if (s > 6) return wk;
+    const r = mpRng(((Date.now() % 100000) + (MP_UI.seed++) * 1777));
+    const skipSet = new Set();
+    for (let i = s; i <= 6; i++) skipSet.add(i);
+    const c = mpCountsWithLogged(wk, ws, skipSet);
+    const oldMains = {};
+    for (let i = s; i <= 6; i++) {
+      oldMains[i] = new Set(wk[i] ? mpDishIds(wk[i]) : []);
+      wk[i] = mpNewDay(i % 2 ? "curry" : "dal");
+    }
+    // Apply pins on remaining days (e.g. Sunday Chicken curry)
+    Object.entries(mpPrefs.pins).forEach(([di, list]) => {
+      const i = +di; if (i < s || i > 6 || !wk[i]) return;
+      list.forEach(id => {
+        if (mpPrefs.exclude.has(id) || !MP_DISH[id]) return;
+        const [cat, kk] = id.split(":");
+        if (cat === "bf") { wk[i].bf = kk; wk[i].bfFixed = 1; c[id] = (c[id] || 0) + 1; }
+        else {
+          if (cat === "curry") { wk[i].type = "curry"; wk[i].curry = kk; wk[i].rice = (MP_CURRY[kk].chicken || MP_CURRY[kk].egg) ? "bagara" : (MP_CURRY[kk].ni ? "jeera" : "plain"); }
+          else if (cat === "dal") { wk[i].type = "dal"; wk[i].dal = kk; wk[i].fry = wk[i].fry || mpPick("fry", Object.keys(MP_FRY), c, r, i, oldMains[i]); c["fry:" + wk[i].fry] = (c["fry:" + wk[i].fry] || 0) + 1; wk[i].rice = "plain"; }
+          else if (cat === "fry") { wk[i].type = "dal"; wk[i].dal = wk[i].dal || mpPick("dal", Object.keys(MP_DAL), c, r, i, oldMains[i]); c["dal:" + wk[i].dal] = (c["dal:" + wk[i].dal] || 0) + 1; wk[i].fry = kk; wk[i].rice = "plain"; }
+          mpAutoStarters(wk[i]); wk[i].fixed = 1; c[id] = (c[id] || 0) + 1;
+        }
+      });
+    });
+    // Satisfy any unmet min rules on remaining days (respecting earlyStarch for starchy items)
+    mpPrefs.groups.filter(gr => gr.min).forEach(gr => {
+      let guard = 0;
+      while (mpGCount(gr, c) < gr.min && guard++ < 7) {
+        const id = gr.dishes.find(x => !mpPrefs.exclude.has(x) && MP_DISH[x]); if (!id) break;
+        const [cat, kk] = id.split(":");
+        const stOk = j => !(mpPrefs.earlyStarch && mpIsStarchy(id) && j > 1);
+        if (cat === "bf") {
+          let cand = []; for (let i = s; i <= 6; i++) if (!wk[i].bfFixed && stOk(i)) cand.push(i);
+          if (!cand.length) break;
+          const i = cand[Math.floor(r() * cand.length)];
+          wk[i].bf = kk; wk[i].bfFixed = 1; c[id] = (c[id] || 0) + 1; continue;
+        }
+        const wantType = cat === "curry" ? "curry" : "dal";
+        let cand = []; for (let i = s; i <= 6; i++) if (!wk[i].fixed && !wk[i].preset && wk[i].type === wantType && stOk(i)) cand.push(i);
+        if (!cand.length) for (let i = s; i <= 6; i++) if (!wk[i].fixed && !wk[i].preset && stOk(i)) cand.push(i);
+        if (!cand.length) break;
+        const i = cand[Math.floor(r() * cand.length)], d = wk[i];
+        d.type = wantType;
+        if (cat === "dal") { d.dal = kk; c[id] = (c[id] || 0) + 1; d.fry = mpPick("fry", Object.keys(MP_FRY), c, r, i, oldMains[i]); c["fry:" + d.fry] = (c["fry:" + d.fry] || 0) + 1; d.rice = "plain"; }
+        else if (cat === "fry") { d.dal = mpPick("dal", Object.keys(MP_DAL), c, r, i, oldMains[i]); c["dal:" + d.dal] = (c["dal:" + d.dal] || 0) + 1; d.fry = kk; c[id] = (c[id] || 0) + 1; d.rice = "plain"; }
+        else { d.curry = kk; c[id] = (c[id] || 0) + 1; d.rice = (MP_CURRY[kk].chicken || MP_CURRY[kk].egg) ? "bagara" : (MP_CURRY[kk].ni ? "jeera" : "plain"); }
+        mpAutoStarters(d); d.preset = 1;
+      }
+    });
+    const ps = ["paneer_tikka", "cheese_paneer", "paneer_chilli", "paneer_pasta"];
+    let si = Math.floor(r() * 4);
+    for (let i = s; i <= 6; i++) {
+      const d = wk[i];
+      if (!d.fixed && !d.preset) mpFillMain(d, c, r, i, oldMains[i]);
+      if (!d.bfFixed) mpFillBf(d, c, r, i, oldMains[i]);
+      if (d.pStarter !== "none") d.pStarter = ps[si++ % 4];
+      delete d.preset; delete d.fixed; delete d.bfFixed;
+    }
+    return wk;
+  }
+  function mpViolations(wk, ws) {
+    const c = ws ? mpCountsWithLogged(wk, ws) : mpCounts(wk), v = [];
     mpPrefs.groups.forEach(gr => {
       const n = mpGCount(gr, c);
       if (gr.max != null && n > gr.max) v.push(gr.n + ": " + n + " (max " + gr.max + ")");
@@ -2546,8 +2773,25 @@
       const d = wk[+di]; if (!d) return;
       list.forEach(id => { if (!mpPrefs.exclude.has(id) && MP_DISH[id] && !mpDishIds(d).includes(id)) v.push(MP_DAYS[+di] + ": rule expects " + MP_DISH[id].n); });
     });
-    wk.forEach((d, i) => mpDishIds(d).forEach(id => { if (mpPrefs.exclude.has(id)) v.push(MP_DAYS[i] + ": " + MP_DISH[id].n + " is excluded"); }));
+    wk.forEach((d, i) => mpDishIds(d).forEach(id => {
+      if (mpPrefs.exclude.has(id)) v.push(MP_DAYS[i] + ": " + MP_DISH[id].n + " is excluded");
+      if (mpPrefs.earlyStarch && i > 1 && mpIsStarchy(id) && !(mpPrefs.pins[i] || []).includes(id)) {
+        v.push(MP_DAYS[i] + ": " + MP_DISH[id].n + " is best on Mon–Tue (avoids Sat weight spike)");
+      }
+    }));
     if (mpPrefs.noRepeat) Object.entries(c).forEach(([id, n]) => { if (n > 1 && !id.startsWith("bf:")) v.push(MP_DISH[id].n + " repeats " + n + "×"); });
+    if (ws) {
+      const logged = mpWeekLoggedInfo(ws, wk);
+      wk.forEach((d, i) => {
+        if (!d || (logged.byDay[i] && logged.byDay[i].hasLogs)) return;
+        mpDishIds(d).forEach(id => {
+          if (!id.startsWith("bf:") && logged.allLoggedDishes[id] != null && logged.allLoggedDishes[id] !== i && MP_DISH[id]) {
+            const msg = MP_DAYS[i] + ": " + MP_DISH[id].n + " already logged " + MP_DAYS[logged.allLoggedDishes[id]];
+            if (!v.includes(msg)) v.push(msg);
+          }
+        });
+      });
+    }
     return v;
   }
   function mpSetSlot(wk, i, id) {
@@ -2556,12 +2800,12 @@
     const d = wk[i] || mpNewDay(cat === "curry" ? "curry" : "dal");
     if (cat === "bf") d.bf = kk;
     else if (cat === "curry") { d.type = "curry"; d.curry = kk; d.rice = (MP_CURRY[kk].egg || MP_CURRY[kk].chicken) ? "bagara" : (MP_CURRY[kk].ni ? "jeera" : "plain"); mpAutoStarters(d); }
-    else if (cat === "dal") { if (d.type !== "dal") { d.type = "dal"; d.fry = d.fry && MP_FRY[d.fry] ? d.fry : mpPick("fry", Object.keys(MP_FRY), mpCounts(wk, i), mpRng(i + 5)); } d.dal = kk; d.rice = "plain"; mpAutoStarters(d); }
-    else if (cat === "fry") { if (d.type !== "dal") { d.type = "dal"; d.dal = d.dal && MP_DAL[d.dal] ? d.dal : mpPick("dal", Object.keys(MP_DAL), mpCounts(wk, i), mpRng(i + 9)); } d.fry = kk; mpAutoStarters(d); }
+    else if (cat === "dal") { if (d.type !== "dal") { d.type = "dal"; d.fry = d.fry && MP_FRY[d.fry] ? d.fry : mpPick("fry", Object.keys(MP_FRY), mpCounts(wk, i), mpRng(i + 5), i); } d.dal = kk; d.rice = "plain"; mpAutoStarters(d); }
+    else if (cat === "fry") { if (d.type !== "dal") { d.type = "dal"; d.dal = d.dal && MP_DAL[d.dal] ? d.dal : mpPick("dal", Object.keys(MP_DAL), mpCounts(wk, i), mpRng(i + 9), i); } d.fry = kk; mpAutoStarters(d); }
     d.ov = { T: {}, P: {} };
     wk[i] = d;
   }
-  function mpFixWeek(wk) {
+  function mpFixWeek(wk, ws) {
     const isPinned = (i, cat) => (mpPrefs.pins[i] || []).some(id => !mpPrefs.exclude.has(id) && (cat === "bf" ? id.startsWith("bf:") : !id.startsWith("bf:")));
     Object.entries(mpPrefs.pins).forEach(([di, list]) => {
       const i = +di; if (!wk[i]) return;
@@ -2569,11 +2813,12 @@
     });
     mpPrefs.groups.filter(gr => gr.min).forEach(gr => {
       let guard = 0;
-      while (mpGCount(gr, mpCounts(wk)) < gr.min && guard++ < 7) {
+      while (mpGCount(gr, mpCounts(wk, -1, ws)) < gr.min && guard++ < 7) {
         const id = gr.dishes.find(x => !mpPrefs.exclude.has(x) && MP_DISH[x]); if (!id) break;
         const cat = id.split(":")[0];
-        const cand = wk.map((d, i) => i).filter(i => wk[i] && !mpDishIds(wk[i]).includes(id) && !isPinned(i, cat) && (cat === "bf" || wk[i].type === (cat === "curry" ? "curry" : "dal")));
-        const fallback = wk.map((d, i) => i).filter(i => wk[i] && !mpDishIds(wk[i]).includes(id) && !isPinned(i, cat));
+        const stOk = j => !(mpPrefs.earlyStarch && mpIsStarchy(id) && j > 1);
+        const cand = wk.map((d, i) => i).filter(i => wk[i] && !mpDishIds(wk[i]).includes(id) && !isPinned(i, cat) && stOk(i) && (cat === "bf" || wk[i].type === (cat === "curry" ? "curry" : "dal")));
+        const fallback = wk.map((d, i) => i).filter(i => wk[i] && !mpDishIds(wk[i]).includes(id) && !isPinned(i, cat) && stOk(i));
         const pickI = (cand.length ? cand : fallback)[0];
         if (pickI == null) break;
         mpSetSlot(wk, pickI, id);
@@ -2582,17 +2827,62 @@
     for (let pass = 0; pass < 3; pass++) {
       for (let i = 6; i >= 0; i--) {
         const d = wk[i]; if (!d) continue;
-        const c = mpCounts(wk, i);
-        const bad = id => mpPrefs.exclude.has(id) || mpPrefs.groups.some(gr => gr.dishes.includes(id) && gr.max != null && mpGCount(gr, c) + 1 > gr.max);
-        if (bad("bf:" + d.bf) && (mpPrefs.exclude.has("bf:" + d.bf) || !isPinned(i, "bf"))) mpRegenDay(wk, i, "bf");
-        const mainBad = d.type === "dal" ? (bad("dal:" + d.dal) || bad("fry:" + d.fry)) : bad("curry:" + d.curry);
-        const mainExcl = d.type === "dal" ? (mpPrefs.exclude.has("dal:" + d.dal) || mpPrefs.exclude.has("fry:" + d.fry)) : mpPrefs.exclude.has("curry:" + d.curry);
-        if (mainBad && (mainExcl || !isPinned(i, "main"))) mpRegenDay(wk, i, "main");
+        const c = mpCounts(wk, i, ws);
+        const starchBad = id => mpPrefs.earlyStarch && i > 1 && mpIsStarchy(id) && !(mpPrefs.pins[i] || []).includes(id);
+        const bad = id => mpPrefs.exclude.has(id) || starchBad(id) || mpPrefs.groups.some(gr => gr.dishes.includes(id) && gr.max != null && mpGCount(gr, c) + 1 > gr.max);
+        if (bad("bf:" + d.bf) && (mpPrefs.exclude.has("bf:" + d.bf) || starchBad("bf:" + d.bf) || !isPinned(i, "bf"))) mpRegenDay(wk, i, "bf", ws);
+        const mainBad = d.type === "dal" ? (bad("dal:" + d.dal) || bad("fry:" + d.fry)) : (bad("curry:" + d.curry) || (d.fry && bad("fry:" + d.fry)));
+        const mainExcl = d.type === "dal" ? (mpPrefs.exclude.has("dal:" + d.dal) || mpPrefs.exclude.has("fry:" + d.fry) || starchBad("dal:" + d.dal) || starchBad("fry:" + d.fry)) : (mpPrefs.exclude.has("curry:" + d.curry) || starchBad("curry:" + d.curry));
+        if (mainBad && (mainExcl || !isPinned(i, "main"))) mpRegenDay(wk, i, "main", ws);
       }
     }
   }
 
-  // ---- Portions solver ----
+  // ---- Dynamic usual-portion learning & usual-first solver ----
+  function mpRoleLogs(who) {
+    if (who === mpMyRole()) return Array.isArray(state.logs) ? state.logs : [];
+    const pt = getPartner();
+    if (!pt) return [];
+    const out = [];
+    partnerDates(pt).forEach(dt => partnerDayLogs(dt, pt).forEach(l => out.push(l)));
+    return out;
+  }
+  function mpLearnedUsual(who, meal, foodKey, rm) {
+    if (!foodKey || mpIsFatKey(foodKey, rm)) return null;
+    const fi = mpResolveFood(foodKey, rm);
+    if (!fi || !fi.name) return null;
+    const targetName = fi.name.toLowerCase();
+    const targetUnit = normUnit(fi.unit || "g");
+    const all = mpRoleLogs(who).filter(l => l && String(l.name || "").toLowerCase() === targetName && normUnit(l.unit) === targetUnit && Number(l.qty) > 0);
+    if (!all.length) return null;
+    const pickMode = arr => {
+      const manual = arr.filter(l => !l.planTag);
+      const pool = manual.length >= 2 ? manual : arr;
+      const stats = new Map();
+      const sorted = [];
+      pool.forEach(l => {
+        const q = Math.round(Number(l.qty) * 10) / 10;
+        sorted.push(q);
+        const cur = stats.get(q) || { q, n: 0, last: "" };
+        cur.n++;
+        if (String(l.date || "") > cur.last) cur.last = String(l.date || "");
+        stats.set(q, cur);
+      });
+      sorted.sort((a, b) => a - b);
+      const mid = sorted[Math.floor(sorted.length / 2)];
+      const best = Array.from(stats.values()).sort((a, b) => b.n - a.n || (b.last > a.last ? 1 : b.last < a.last ? -1 : Math.abs(a.q - mid) - Math.abs(b.q - mid)))[0];
+      return best ? best.q : null;
+    };
+    const exactMeal = all.filter(l => normMeal(l.meal) === normMeal(meal));
+    if (exactMeal.length >= 2) return pickMode(exactMeal);
+    if (foodKey !== "rice" && (meal === "Lunch" || meal === "Dinner")) {
+      const ld = all.filter(l => { const mm = normMeal(l.meal); return mm === "Lunch" || mm === "Dinner"; });
+      const hasL = ld.some(l => normMeal(l.meal) === "Lunch");
+      const hasD = ld.some(l => normMeal(l.meal) === "Dinner");
+      if (hasL && hasD && ld.length >= 3) return pickMode(ld);
+    }
+    return null;
+  }
   function mpBuildItems(d, who) {
     if (!d) return [];
     const W = who === "T" ? 0 : 1, out = [], rm = mpAllRefs(d);
@@ -2606,24 +2896,26 @@
     if (d.boost && d.boost !== "none" && MP_BOOST[d.boost]) add("Breakfast", "boost", MP_BOOST[d.boost].items);
     const hasMain = mpHasMain(d);
     ["Lunch", "Dinner"].forEach(meal => {
-      if (hasMain) {
-        if (d.rice !== "none") {
-          out.push({ id: meal + ":rice", meal, k: "rice", src: "rice", qty: { T: { Lunch: 75, Dinner: 75 }, P: { Lunch: 45, Dinner: 30 } }[who][meal] });
+      const pHasDinnerStarter = who === "P" && meal === "Dinner" && d.pStarter && d.pStarter !== "none" && MP_PSTART[d.pStarter];
+      if (pHasDinnerStarter) {
+        MP_PSTART[d.pStarter].items.forEach(([key, , q]) => out.push({ id: meal + ":" + key + ":pst", meal, k: key, src: "pst", qty: q }));
+      } else {
+        if (hasMain) {
+          if (d.rice !== "none") {
+            out.push({ id: meal + ":rice", meal, k: "rice", src: "rice", qty: { T: { Lunch: 75, Dinner: 75 }, P: { Lunch: 50, Dinner: 50 } }[who][meal] });
+          }
+          if (d.type === "dal") {
+            if (d.dal && MP_DAL[d.dal]) add(meal, "dal", MP_DAL[d.dal].items, 1);
+            if (d.fry && MP_FRY[d.fry]) add(meal, "fry", MP_FRY[d.fry].items, 1);
+          } else {
+            if (d.curry && MP_CURRY[d.curry]) add(meal, "curry", MP_CURRY[d.curry].items, 1);
+            if (d.fry && MP_FRY[d.fry]) add(meal, "fry", MP_FRY[d.fry].items, 1);
+          }
+          const fatK = who === "T" && meal === "Lunch" ? "ghee" : "oil";
+          if (mpPrefs.fat[who] > 0) out.push({ id: meal + ":fat", meal, k: fatK, src: "fat", qty: mpPrefs.fat[who] });
         }
-        if (d.type === "dal") {
-          if (d.dal && MP_DAL[d.dal]) add(meal, "dal", MP_DAL[d.dal].items, 1);
-          if (d.fry && MP_FRY[d.fry]) add(meal, "fry", MP_FRY[d.fry].items, 1);
-        } else {
-          if (d.curry && MP_CURRY[d.curry]) add(meal, "curry", MP_CURRY[d.curry].items, 1);
-          if (d.fry && MP_FRY[d.fry]) add(meal, "fry", MP_FRY[d.fry].items, 1);
-        }
-        const fatK = who === "T" && meal === "Lunch" ? "ghee" : "oil";
-        if (mpPrefs.fat[who] > 0) out.push({ id: meal + ":fat", meal, k: fatK, src: "fat", qty: mpPrefs.fat[who] });
       }
       if (who === "T" && d.tStarter) { out.push({ id: meal + ":chick:tst", meal, k: "chick", src: "tst", qty: 100 }); out.push({ id: meal + ":oil:tst", meal, k: "oil", src: "tst", qty: 5 }); }
-      if (who === "P" && meal === "Dinner" && d.pStarter && d.pStarter !== "none" && MP_PSTART[d.pStarter]) {
-        MP_PSTART[d.pStarter].items.forEach(([key, , q]) => out.push({ id: meal + ":" + key + ":pst", meal, k: key, src: "pst", qty: q }));
-      }
     });
     if (d.snack !== false && mpDayHasMeals(d)) {
       const pp = mpPeople()[who];
@@ -2635,7 +2927,16 @@
     out.forEach(it => { const e = m.get(it.id); if (e) { e.qty += it.qty; if (e.src !== it.src) e.src = "mix"; } else m.set(it.id, { ...it }); });
     const res = Array.from(m.values());
     const usual = (state.plan && state.plan.usual && state.plan.usual[who]) || {};
-    res.forEach(it => { const u = usual[it.meal + "|" + it.k + "|" + it.src]; if (u != null && it.src !== "extra") it.qty = u; });
+    res.forEach(it => {
+      if (it.src === "extra") { it.usualSrc = "extra"; return; }
+      const saved = usual[it.meal + "|" + it.k + "|" + it.src];
+      if (saved != null) { it.qty = saved; it.usualSrc = "saved"; return; }
+      if (it.src !== "fat") {
+        const learned = mpLearnedUsual(who, it.meal, it.k, rm);
+        if (learned != null) { it.qty = learned; it.usualSrc = "logs"; return; }
+      }
+      it.usualSrc = "chart";
+    });
     return res;
   }
   function mpTotals(items, rm) {
@@ -2648,30 +2949,30 @@
     const ppl = mpPeople(), tg = ppl[who].tg, rm = mpAllRefs(d), items = mpBuildItems(d, who);
     const ov = (d && d.ov && d.ov[who]) || {};
     items.forEach(it => { it.def = it.qty; if (ov[it.id] != null) { it.qty = ov[it.id]; it.pin = true; } if (it.src === "extra") it.pin = true; });
-    const hi = it => it.def * (mpRole(it.k, rm) === "prot" ? 1.6 : 1.5);
-    const lo = it => Math.max(mpStep(it.k, rm), it.def * 0.5);
+    // Stick to usual portions: ONLY flex lean protein levers gently (never warp rice, atta, bread, dal, or oil!)
+    const isFlexProt = it => !it.pin && it.src !== "tst" && (it.k === "chick" || it.k === "paneer" || it.k === "egg");
+    const flexHi = it => it.k === "chick" ? Math.min(160, it.def + 50) : it.k === "paneer" ? Math.min(150, it.def + 30) : Math.min(3, it.def + 1);
+    const flexLo = it => it.k === "chick" ? Math.max(100, it.def) : it.k === "paneer" ? Math.max(50, it.def - 20) : Math.max(1, it.def);
     const pPerK = it => { const m = mpMac(it.k, mpStep(it.k, rm), rm); return m.p / Math.max(1, m.kcal); };
     const fPerP = it => { const m = mpMac(it.k, mpStep(it.k, rm), rm); return m.f / Math.max(0.1, m.p); };
-    const free = it => !it.pin && it.src !== "tst";
-    for (let i = 0; i < 40; i++) {
-      if (tg.p - mpTotals(items, rm).p <= 2) break;
-      const cand = items.filter(it => free(it) && mpRole(it.k, rm) === "prot" && it.qty + mpStep(it.k, rm) <= hi(it)).sort((a, b) => pPerK(b) - pPerK(a))[0];
-      if (!cand) break; cand.qty += mpStep(cand.k, rm);
-    }
-    for (let i = 0; i < 20; i++) {
-      if (mpTotals(items, rm).p - tg.p <= 8) break;
-      const cand = items.filter(it => free(it) && mpRole(it.k, rm) === "prot" && it.qty - mpStep(it.k, rm) >= lo(it)).sort((a, b) => fPerP(b) - fPerP(a))[0];
-      if (!cand) break; cand.qty -= mpStep(cand.k, rm);
-    }
-    for (let i = 0; i < 80; i++) {
-      const gap = tg.kcal - mpTotals(items, rm).kcal;
-      const carbs = items.filter(it => free(it) && mpRole(it.k, rm) === "carb");
-      const cand = gap > 0
-        ? carbs.filter(it => it.qty + mpStep(it.k, rm) <= hi(it)).sort((a, b) => a.qty / a.def - b.qty / b.def)[0]
-        : carbs.filter(it => it.qty - mpStep(it.k, rm) >= lo(it)).sort((a, b) => b.qty / b.def - a.qty / a.def)[0];
+    for (let i = 0; i < 12; i++) {
+      if (tg.p - mpTotals(items, rm).p <= 6) break;
+      const cand = items.filter(it => isFlexProt(it) && it.qty + mpStep(it.k, rm) <= flexHi(it)).sort((a, b) => pPerK(b) - pPerK(a))[0];
       if (!cand) break;
-      if (Math.abs(gap) < mpMac(cand.k, mpStep(cand.k, rm), rm).kcal / 2) break;
-      cand.qty += gap > 0 ? mpStep(cand.k, rm) : -mpStep(cand.k, rm);
+      cand.qty += mpStep(cand.k, rm);
+    }
+    for (let i = 0; i < 12; i++) {
+      if (mpTotals(items, rm).p - tg.p <= 20) break;
+      const cand = items.filter(it => isFlexProt(it) && it.qty - mpStep(it.k, rm) >= flexLo(it)).sort((a, b) => fPerP(b) - fPerP(a))[0];
+      if (!cand) break;
+      cand.qty -= mpStep(cand.k, rm);
+    }
+    // Calorie guard: ONLY if severely over (+250 kcal), step Dinner/Lunch rice down by one clean decrement
+    if (mpTotals(items, rm).kcal - tg.kcal > 250) {
+      const dec = who === "T" ? 25 : 10, minRice = who === "T" ? 50 : 30;
+      const rCand = items.filter(it => !it.pin && it.k === "rice" && it.qty - dec >= minRice)
+        .sort((a, b) => (b.meal === "Dinner" ? 1 : 0) - (a.meal === "Dinner" ? 1 : 0))[0];
+      if (rCand) rCand.qty -= dec;
     }
     return { items, tot: mpTotals(items, rm), tg, rm };
   }
@@ -2740,18 +3041,32 @@
 
   // ---- Ask the planner (offline parser + Gemini when key configured) ----
   function mpInterpret(text, ws) {
-    const wkSrc = mpGetWeek(ws || MP_UI.ws, true);
+    const useWs = ws || MP_UI.ws || mpWeekStart(activeDate);
+    const wkSrc = mpGetWeek(useWs, true);
     const wk = mpClone(wkSrc), notes = [], before = wkSrc.map(mpSummarizeDay);
     const savedRules = mpGetRules().slice(), nextRules = savedRules.slice();
     const applyTemp = () => mpCompileRules(nextRules);
-    const addClauseRule = cl => { nextRules.push(cl); applyTemp(); mpFixWeek(wk); };
+    const addClauseRule = cl => { nextRules.push(cl); applyTemp(); mpFixWeek(wk, useWs); };
     const clauses = String(text || "").split(/[,;.]|\band also\b|\balso\b|\bthen\b/i).map(s => s.trim()).filter(Boolean);
     let understood = 0;
+    const tmrIdx = useWs === mpWeekStart(todayIso()) ? mpDayIndex(todayIso()) + 1 : -1;
     clauses.forEach(cl => {
-      const lc = cl.toLowerCase(), days = mpFindDays(lc), cats = mpCatsFor(lc);
+      const lc = cl.toLowerCase();
+      let days = mpFindDays(lc);
+      if (/\btomorrow\b/.test(lc) && tmrIdx >= 0 && tmrIdx <= 6 && !days.includes(tmrIdx)) days.push(tmrIdx);
+      if (/\btoday\b/.test(lc) && useWs === mpWeekStart(todayIso())) { const ti = mpDayIndex(todayIso()); if (!days.includes(ti)) days.push(ti); }
+      const cats = mpCatsFor(lc);
       if (/\b(swap|switch|exchange)\b/.test(lc) && days.length >= 2) {
         const tmp = wk[days[0]]; wk[days[0]] = wk[days[1]]; wk[days[1]] = tmp;
         notes.push("Swap " + MP_DAYS[days[0]] + " ↔ " + MP_DAYS[days[1]]); understood++; return;
+      }
+      if (/\b(rest of|remaining|from tomorrow|replan|shuffle again)\b/.test(lc) && !days.length) {
+        const rs = /\bfrom tomorrow\b/.test(lc) && tmrIdx >= 0 && tmrIdx <= 6 ? tmrIdx : Math.max(0, mpRestStartIdx(useWs));
+        if (rs >= 0 && rs <= 6) {
+          mpSmartReplanRest(wk, useWs, rs);
+          notes.push("Replanned " + MP_DAYS[rs] + (rs < 6 ? "–Sun" : "") + " based on logged diet & Mon–Tue starch rule");
+          understood++; return;
+        }
       }
       if (/\b(new|fresh|rebuild|regenerate|reshuffle|different|another|from scratch)\b/.test(lc) && /\b(week|plan|menu)\b/.test(lc) && !days.length) {
         const n = mpAutoPlan(); n.forEach((d, i) => { wk[i] = d; });
@@ -2767,19 +3082,20 @@
       }
       if (/andhra|nellore|telugu/.test(lc)) {
         const ds = days.length ? days : [0, 1, 2, 3, 4, 5, 6];
-        ds.forEach(i => { if (wk[i] && (wk[i].type === "dal" ? (MP_DAL[wk[i].dal] && MP_DAL[wk[i].dal].ni) : (MP_CURRY[wk[i].curry] && MP_CURRY[wk[i].curry].ni))) mpRegenDay(wk, i, "main"); });
+        ds.forEach(i => { if (wk[i] && (wk[i].type === "dal" ? (MP_DAL[wk[i].dal] && MP_DAL[wk[i].dal].ni) : (MP_CURRY[wk[i].curry] && MP_CURRY[wk[i].curry].ni))) mpRegenDay(wk, i, "main", useWs); });
         notes.push("Keep " + (days.length ? ds.map(i => MP_DAYS[i]).join(", ") : "the week") + " Andhra-style"); understood++; return;
       }
       if (/more paneer/.test(lc)) {
         wk.forEach((d, i) => { if (d && d.type === "dal") d.bf = i % 2 ? "paneer_sand" : "paneer_par"; });
         notes.push("Paneer breakfasts on all dal days"); understood++; return;
       }
-      if (/\b(regenerate|redo|change|shuffle|different)\b/.test(lc) && days.length && !mpFindDishes(lc, cats).length) {
-        days.forEach(i => mpRegenDay(wk, i)); notes.push("New menu for " + days.map(i => MP_DAYS[i]).join(", ")); understood++; return;
+      if (/\b(regenerate|redo|change|shuffle|reshuffle|different|replan)\b/.test(lc) && days.length && !mpFindDishes(lc, cats).length) {
+        days.forEach(i => mpSmartShuffleDay(wk, useWs, i, { altType: true }));
+        notes.push("Shuffled " + days.map(i => MP_DAYS[i]).join(", ") + " using week’s logged diet"); understood++; return;
       }
       const pr = mpParseRule(cl);
       const recurringPin = pr.kind === "pin" && /\b(every|each|always|mondays|tuesdays|wednesdays|thursdays|fridays|saturdays|sundays)\b/.test(lc);
-      if (["exclude", "max", "min", "norepeat", "fat"].includes(pr.kind) || recurringPin) {
+      if (["exclude", "max", "min", "norepeat", "fat", "earlyStarch"].includes(pr.kind) || recurringPin) {
         addClauseRule(cl); notes.push("Saved rule: “" + cl + "”"); understood++; return;
       }
       const ids = mpFindDishes(lc, cats);
@@ -2787,13 +3103,13 @@
         days.forEach(i => mpSetSlot(wk, i, ids[0]));
         notes.push(MP_DISH[ids[0]].n + " on " + days.map(i => MP_DAYS[i]).join(", "));
         if (mpPrefs.noRepeat && MP_DISH[ids[0]].cat !== "bf") {
-          wk.forEach((d, j) => { if (d && !days.includes(j) && mpDishIds(d).includes(ids[0])) { mpRegenDay(wk, j, "main"); notes.push("Moved the other " + MP_DISH[ids[0]].n + " off " + MP_DAYS[j]); } });
+          wk.forEach((d, j) => { if (d && !days.includes(j) && mpDishIds(d).includes(ids[0])) { mpRegenDay(wk, j, "main", useWs); notes.push("Moved the other " + MP_DISH[ids[0]].n + " off " + MP_DAYS[j]); } });
         }
         understood++; return;
       }
       if (/\b(add|include|want|need|put|more)\b/.test(lc) && ids.length) {
         const id = ids[0], cat = MP_DISH[id].cat;
-        let i = wk.findIndex((d, j) => d && (cat === "bf" ? true : cat === "curry" ? d.type === "curry" : d.type === "dal") && !mpDishIds(d).includes(id) && j !== 6);
+        let i = wk.findIndex((d, j) => d && (cat === "bf" ? true : cat === "curry" ? d.type === "curry" : d.type === "dal") && !mpDishIds(d).includes(id) && !(mpPrefs.earlyStarch && mpIsStarchy(id) && j > 1) && j !== 6);
         if (i < 0) i = 0; mpSetSlot(wk, i, id);
         notes.push("Add " + MP_DISH[id].n + " on " + MP_DAYS[i]); understood++; return;
       }
@@ -2801,20 +3117,32 @@
     const after = wk.map(mpSummarizeDay), changes = [];
     after.forEach((a, i) => { if (a !== before[i]) changes.push("<b>" + MP_DAYS[i] + "</b>: " + esc(a.replace(" | ", " · "))); });
     mpCompileRules(savedRules);
-    return { understood, notes, changes, wk, rules: nextRules, ws: ws || MP_UI.ws, text, via: "local" };
+    return { understood, notes, changes, wk, rules: nextRules, ws: useWs, text, via: "local" };
+  }
+  function mpLoggedPromptBlock(ws, wk) {
+    const logged = mpWeekLoggedInfo(ws, wk);
+    if (!logged.loggedDays.length) return "(none logged yet this week)";
+    return logged.loggedDays.map(i => {
+      const b = logged.byDay[i];
+      const ids = b.dishes.length ? b.dishes.join(", ") : "misc items";
+      return i + " " + MP_DAYS[i] + " (" + b.date + "): " + (b.rawSummary || "logged") + " [IDs: " + ids + "]";
+    }).join("\n");
   }
   async function mpGeminiAsk(text, ws) {
     const wkSrc = mpGetWeek(ws, true), rules = mpGetRules().slice();
-    const dishList = Object.keys(MP_DISH).map(id => id + " = " + MP_DISH[id].n).join("\n");
+    const dishList = Object.keys(MP_DISH).map(id => id + " = " + MP_DISH[id].n + (MP_DISH[id].starchy ? " [STARCHY-MON-TUE-ONLY]" : "")).join("\n");
     const curWk = wkSrc.map((d, i) => i + " " + MP_DAYS[i] + ": " + mpSummarizeDay(d)).join("\n");
     const curRules = rules.map((r, i) => i + ": " + r).join("\n");
+    const loggedBlock = mpLoggedPromptBlock(ws, wkSrc);
     const prompt = "You are a family Indian meal planner assistant. Convert the user request into validated JSON ops ONLY (no prose).\n" +
       "Current week (0=Mon..6=Sun):\n" + curWk + "\n" +
+      "ALREADY LOGGED SO FAR THIS WEEK (do NOT repeat these dishes later in the week, and count them toward weekly limits like Potato/Beetroot max 1/week):\n" + loggedBlock + "\n" +
       "Current house rules:\n" + (curRules || "(none)") + "\n" +
+      "Important constraint: Keep starchy dishes ([STARCHY-MON-TUE-ONLY]: fry:potato, fry:beetroot, curry:aloo, bf:aloo_par, bf:sabudana) ONLY on Mon (0) or Tue (1), NEVER Wed–Sun (2..6).\n" +
       "Available dish IDs:\n" + dishList + "\n" +
       "User request: \"" + text + "\"\n\n" +
       "Reply with ONLY one JSON object:\n" +
-      "{\"understood\":1,\"notes\":[\"short human summary\"],\"addRules\":[\"plain English rule\"],\"removeRules\":[0],\"ops\":[{\"op\":\"setSlot\",\"day\":2,\"id\":\"dal:sambar\"},{\"op\":\"swap\",\"a\":1,\"b\":3},{\"op\":\"regen\",\"day\":4},{\"op\":\"newWeek\"}]}\n" +
+      "{\"understood\":1,\"notes\":[\"short human summary\"],\"addRules\":[\"plain English rule\"],\"removeRules\":[0],\"ops\":[{\"op\":\"setSlot\",\"day\":2,\"id\":\"dal:sambar\"},{\"op\":\"swap\",\"a\":1,\"b\":3},{\"op\":\"regen\",\"day\":4},{\"op\":\"replanRest\",\"from\":2},{\"op\":\"newWeek\"}]}\n" +
       "Only use dish IDs from the list above. If the request cannot be mapped, return {\"understood\":0,\"notes\":[],\"ops\":[]}.";
     const j = await geminiCall({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.1 } });
     const m = geminiText(j).match(/\{[\s\S]*\}/);
@@ -2831,20 +3159,163 @@
     ops.forEach(op => {
       if (!op || typeof op !== "object") return;
       if (op.op === "newWeek") { const n = mpAutoPlan(); n.forEach((d, i) => { wk[i] = d; }); }
+      else if (op.op === "replanRest") { mpSmartReplanRest(wk, ws, Number.isInteger(op.from) ? op.from : Math.max(0, mpRestStartIdx(ws))); }
       else if (op.op === "swap" && Number.isInteger(op.a) && Number.isInteger(op.b) && op.a >= 0 && op.a <= 6 && op.b >= 0 && op.b <= 6) {
         const tmp = wk[op.a]; wk[op.a] = wk[op.b]; wk[op.b] = tmp;
       } else if (op.op === "regen" && Number.isInteger(op.day) && op.day >= 0 && op.day <= 6) {
-        mpRegenDay(wk, op.day);
+        mpSmartShuffleDay(wk, ws, op.day, { altType: true });
       } else if (op.op === "setSlot" && Number.isInteger(op.day) && op.day >= 0 && op.day <= 6 && MP_DISH[op.id]) {
         mpSetSlot(wk, op.day, op.id);
       }
     });
-    if (filteredRules.length !== rules.length || (Array.isArray(o.addRules) && o.addRules.length)) mpFixWeek(wk);
+    if (filteredRules.length !== rules.length || (Array.isArray(o.addRules) && o.addRules.length)) mpFixWeek(wk, ws);
     const after = wk.map(mpSummarizeDay), changes = [];
     after.forEach((a, i) => { if (a !== before[i]) changes.push("<b>" + MP_DAYS[i] + "</b>: " + esc(a.replace(" | ", " · "))); });
     const notes = Array.isArray(o.notes) ? o.notes.map(String) : [];
     mpCompileRules(rules);
     return { understood: o.understood ? (notes.length || ops.length || filteredRules.length !== rules.length ? 1 : 0) : 0, notes, changes, wk, rules: filteredRules, ws, text, via: "gemini" };
+  }
+  async function mpAiReshuffle(ws, targetIndices, mode) {
+    const wkSrc = mpGetWeek(ws, true), rules = mpGetRules().slice();
+    const tSet = new Set(targetIndices);
+    const dishList = Object.keys(MP_DISH).map(id => id + " = " + MP_DISH[id].n + (MP_DISH[id].starchy ? " [STARCHY-MON-TUE-ONLY]" : "")).join("\n");
+    const loggedBlock = mpLoggedPromptBlock(ws, wkSrc);
+    const keptBlock = wkSrc.map((d, i) => tSet.has(i) ? null : (i + " " + MP_DAYS[i] + ": " + mpSummarizeDay(d))).filter(Boolean).join("\n");
+    const curBlock = targetIndices.map(i => i + " " + MP_DAYS[i] + ": " + mpSummarizeDay(wkSrc[i])).join("\n");
+    const prompt = "You are a family Indian meal planner assistant. " +
+      (mode === "rest" ? "Replan the remaining days of the week" : "Reshuffle the target day") +
+      " considering what has ALREADY been logged so far this week.\n" +
+      "ALREADY LOGGED SO FAR THIS WEEK (do NOT repeat these main dishes; count them toward weekly limits like Potato/Beetroot max 1/week):\n" + loggedBlock + "\n" +
+      "Kept planned days (do NOT repeat):\n" + (keptBlock || "(none)") + "\n" +
+      "Target day(s) to replace (pick fresh dishes DIFFERENT from these current dishes):\n" + curBlock + "\n" +
+      "House rules:\n" + (rules.join("\n") || "(none)") + "\n" +
+      "CRITICAL: Starchy dishes ([STARCHY-MON-TUE-ONLY]: fry:potato, fry:beetroot, curry:aloo, bf:aloo_par, bf:sabudana) are ONLY allowed on Mon (0) or Tue (1), NEVER Wed–Sun (2..6).\n" +
+      "Available dish IDs (use raw key after ':' in JSON):\n" + dishList + "\n\n" +
+      "Reply with ONLY one JSON object:\n" +
+      "{\"days\":{\"2\":{\"type\":\"dal\",\"bf\":\"egg_dosa_tom\",\"dal\":\"tomato_pappu\",\"fry\":\"bendakaya\",\"rice\":\"plain\"}},\"note\":\"short summary\"}";
+    const j = await geminiCall({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.5 } });
+    const m = geminiText(j).match(/\{[\s\S]*\}/);
+    if (!m) throw new Error("No JSON");
+    const o = JSON.parse(m[0]);
+    if (!o || typeof o !== "object" || !o.days || typeof o.days !== "object") throw new Error("Invalid days JSON");
+    const wk = mpClone(wkSrc);
+    const c = mpCountsWithLogged(wkSrc, ws, tSet);
+    const ps = ["paneer_tikka", "cheese_paneer", "paneer_chilli", "paneer_pasta"];
+    let si = 0;
+    const validFor = (fullId, dayIdx, curDay) => {
+      if (!MP_DISH[fullId] || mpPrefs.exclude.has(fullId)) return false;
+      if (mpPrefs.earlyStarch && dayIdx > 1 && mpIsStarchy(fullId) && !(mpPrefs.pins[dayIdx] || []).includes(fullId)) return false;
+      if (mpPrefs.noRepeat && !fullId.startsWith("bf:") && c[fullId]) return false;
+      if (mpPrefs.groups.some(gr => gr.dishes.includes(fullId) && gr.max != null && mpGCount(gr, c) >= gr.max)) return false;
+      if (mode !== "rest" && curDay && mpDishIds(curDay).includes(fullId)) return false;
+      return true;
+    };
+    targetIndices.forEach(i => {
+      const spec = o.days[String(i)] || o.days[i];
+      const prevD = wkSrc[i];
+      if (!spec || typeof spec !== "object") { mpSmartShuffleDay(wk, ws, i, { altType: true }); mpDishIds(wk[i]).forEach(id => { c[id] = (c[id] || 0) + 1; }); return; }
+      const nd = mpNewDay(spec.type === "curry" ? "curry" : "dal");
+      const r = mpRng((Date.now() % 100000) + i * 53);
+      const avoid = new Set(prevD ? mpDishIds(prevD) : []);
+      if (nd.type === "dal") {
+        nd.dal = (spec.dal && validFor("dal:" + spec.dal, i, prevD)) ? spec.dal : mpPick("dal", Object.keys(MP_DAL), c, r, i, avoid);
+        c["dal:" + nd.dal] = (c["dal:" + nd.dal] || 0) + 1;
+        nd.fry = (spec.fry && validFor("fry:" + spec.fry, i, prevD)) ? spec.fry : mpPick("fry", Object.keys(MP_FRY), c, r, i, avoid);
+        c["fry:" + nd.fry] = (c["fry:" + nd.fry] || 0) + 1;
+        nd.rice = MP_RICE[spec.rice] ? spec.rice : "plain";
+      } else {
+        nd.curry = (spec.curry && validFor("curry:" + spec.curry, i, prevD)) ? spec.curry : mpPick("curry", Object.keys(MP_CURRY), c, r, i, avoid);
+        c["curry:" + nd.curry] = (c["curry:" + nd.curry] || 0) + 1;
+        nd.rice = MP_RICE[spec.rice] ? spec.rice : ((MP_CURRY[nd.curry].chicken || MP_CURRY[nd.curry].egg) ? "bagara" : (MP_CURRY[nd.curry].ni ? "jeera" : "plain"));
+      }
+      mpAutoStarters(nd);
+      if (nd.pStarter !== "none") nd.pStarter = ps[(si++ + i) % 4];
+      const h = mpMainHas(nd), protMain = h.chicken || h.paneer || h.egg;
+      nd.bf = (spec.bf && validFor("bf:" + spec.bf, i, prevD)) ? spec.bf : mpPick("bf", protMain ? MP_OTHER_BF : MP_PROT_BF, c, r, i, avoid);
+      c["bf:" + nd.bf] = (c["bf:" + nd.bf] || 0) + 1;
+      nd.ov = { T: {}, P: {} };
+      wk[i] = nd;
+    });
+    return { wk, note: String(o.note || ""), via: "gemini" };
+  }
+  async function mpShuffleDay(ws, dayIdx, opts) {
+    const useWs = ws || MP_UI.ws || mpWeekStart(activeDate);
+    if (!Number.isInteger(dayIdx) || dayIdx < 0 || dayIdx > 6) return null;
+    mpEnsurePlan(true);
+    mpCompileRules();
+    const wk = mpGetWeek(useWs, true);
+    const prevWk = mpClone(wk);
+    const logged = mpWeekLoggedInfo(useWs, wk);
+    const rerender = () => {
+      if (opts && opts.inSheet && isOpen("mp-day")) mpRenderSheet();
+      else if (view === "plan") renderPlan();
+      else if (view === "today") renderToday();
+      else render();
+    };
+    let via = "local", note = "";
+    if (hasAI()) {
+      MP_UI.busyDay = dayIdx;
+      rerender();
+      try {
+        const res = await mpAiReshuffle(useWs, [dayIdx], "day");
+        state.plan.weeks[useWs] = res.wk;
+        via = "gemini"; note = res.note;
+      } catch (e) {
+        mpSmartShuffleDay(wk, useWs, dayIdx, { altType: true });
+      } finally {
+        MP_UI.busyDay = -1;
+      }
+    } else {
+      mpSmartShuffleDay(wk, useWs, dayIdx, { altType: true });
+    }
+    mpTouchPlan();
+    rerender();
+    const avoided = Object.keys(logged.allLoggedDishes).filter(id => logged.allLoggedDishes[id] !== dayIdx && MP_DISH[id]).map(id => MP_DISH[id].n);
+    const nextD = state.plan.weeks[useWs][dayIdx];
+    const msg = (via === "gemini" ? "✨ " : "") + "Shuffled " + MP_DAYS[dayIdx] + " → " + mpMainName(nextD) + (avoided.length ? " (avoided " + avoided.slice(0, 2).join(", ") + ")" : "");
+    snack(note ? (via === "gemini" ? "✨ " : "") + note : msg, "Undo", () => {
+      state.plan.weeks[useWs] = prevWk;
+      mpTouchPlan();
+      rerender();
+    });
+    return nextD;
+  }
+  async function mpReplanRest(ws, startIdx) {
+    const useWs = ws || MP_UI.ws || mpWeekStart(activeDate);
+    const s = Number.isInteger(startIdx) ? startIdx : mpRestStartIdx(useWs);
+    if (s < 0 || s > 6) { snack("No remaining days left to replan this week"); return null; }
+    mpEnsurePlan(true);
+    mpCompileRules();
+    const wk = mpGetWeek(useWs, true);
+    const prevWk = mpClone(wk);
+    const logged = mpWeekLoggedInfo(useWs, wk);
+    const targets = [];
+    for (let i = s; i <= 6; i++) targets.push(i);
+    let via = "local";
+    if (hasAI()) {
+      MP_UI.busyRest = true;
+      renderPlan();
+      try {
+        const res = await mpAiReshuffle(useWs, targets, "rest");
+        state.plan.weeks[useWs] = res.wk;
+        via = "gemini";
+      } catch (e) {
+        mpSmartReplanRest(wk, useWs, s);
+      } finally {
+        MP_UI.busyRest = false;
+      }
+    } else {
+      mpSmartReplanRest(wk, useWs, s);
+    }
+    mpTouchPlan();
+    renderPlan();
+    const lbl = MP_DAYS[s] + (s < 6 ? "–Sun" : "");
+    snack((via === "gemini" ? "✨ " : "") + "Replanned " + lbl + (logged.loggedDays.length ? " based on logged diet" : " · rules respected"), "Undo", () => {
+      state.plan.weeks[useWs] = prevWk;
+      mpTouchPlan();
+      renderPlan();
+    });
+    return state.plan.weeks[useWs];
   }
   async function mpSendAI(text) {
     text = String(text || "").trim();
@@ -2878,7 +3349,7 @@
     mpCompileRules(p.rules);
     const r = mpPrefs.parsed[mpPrefs.parsed.length - 1];
     const before = wk.map(mpSummarizeDay);
-    mpFixWeek(wk);
+    mpFixWeek(wk, MP_UI.ws);
     const moved = wk.filter((d, i) => mpSummarizeDay(d) !== before[i]).length;
     mpTouchPlan();
     snack(r.kind === "unknown" ? "Rule saved" + (hasAI() ? " · AI will follow it" : " · turn on Gemini for free-text rules") : "Rule added" + (moved ? " · " + moved + " day" + (moved > 1 ? "s" : "") + " updated" : " · plan fits"));
@@ -3289,7 +3760,11 @@
     }).join("");
     const ctaLbl = ds === "stale" ? "Sync updated portions to " + niceDate(activeDate) : "Approve & add all raw items to " + niceDate(activeDate);
     const tp = mpTips(d)[0];
-    return '<div class="mp-today-card" id="mpTodayCard"><div class="mp-row" style="margin-bottom:4px"><b style="font-size:15px">' + (ds === "stale" ? "Plan updated for " : "Planned for ") + esc(niceDate(activeDate)) + '</b><span class="mp-sp"></span><button type="button" class="btn btn-text sm" style="padding:4px 8px" data-act="mp-open-today">Change menu</button></div>' +
+    const shufBusy = MP_UI.busyDay === mpDayIndex(activeDate) && mpWeekStart(activeDate) === (MP_UI.ws || mpWeekStart(activeDate));
+    const cardTitle = activeDate === todayIso() ? (ds === "stale" ? "Today updated" : "Today’s plan") : ((ds === "stale" ? "Updated · " : "Plan · ") + esc(mpShortDate(activeDate)));
+    return '<div class="mp-today-card" id="mpTodayCard"><div class="mp-row" style="margin-bottom:4px;gap:6px;flex-wrap:nowrap"><b style="font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + cardTitle + '</b><span class="mp-sp"></span>' +
+      '<button type="button" class="mp-shuf-btn" data-act="mp-shuffle-date" data-date="' + activeDate + '" id="mpTodayShuffleBtn"' + (shufBusy ? " disabled" : "") + '>' + (shufBusy ? "…" : "↻ Shuffle") + '</button>' +
+      '<button type="button" class="btn btn-text sm" style="padding:4px 6px;flex-shrink:0;font-size:13px" data-act="mp-open-today">Change</button></div>' +
       rows +
       (tp ? '<div class="mp-tipline" style="margin-top:8px">' + I.bulb + '<span><b style="color:var(--fc-fg);font-weight:600">' + esc(tp[0]) + '</b> — ' + esc(tp[1]) + '</span></div>' : "") +
       '<div style="display:flex;flex-direction:column;gap:8px;margin-top:10px">' +
@@ -3306,13 +3781,14 @@
       const n = mpGCount(gr, c);
       return (gr.max != null && n > gr.max) || (gr.min && n < gr.min && !gr.dishes.every(id => mpPrefs.exclude.has(id)));
     }
+    if (r.kind === "earlyStarch") return (wk || []).some((d, i) => d && i > 1 && mpDishIds(d).some(id => mpIsStarchy(id) && !(mpPrefs.pins[i] || []).includes(id)));
     if (r.kind === "exclude") return r.dishes.some(id => c[id] > 0);
     if (r.kind === "norepeat") return Object.entries(c).some(([id, n]) => n > 1 && !id.startsWith("bf:"));
     if (r.kind === "pin") return r.days.some(di => wk[di] && r.dishes.some(id => !mpPrefs.exclude.has(id) && MP_DISH[id] && !mpDishIds(wk[di]).includes(id)));
     return false;
   }
   function mpHeadHTML(wk) {
-    const ppl = mpPeople(), rules = mpGetRules(), v = mpViolations(wk);
+    const ppl = mpPeople(), rules = mpGetRules(), v = mpViolations(wk, MP_UI.ws);
     const me = mpMyRole(), other = me === "T" ? "P" : "T";
     const okTxt = rules.length ? "✓ Plan fits your " + rules.length + " rule" + (rules.length === 1 ? "" : "s") : "No rules set — add any under Rules";
     const sharedLbl = getPartner() ? " · shared with " + esc(ppl[other].name) : "";
@@ -3337,27 +3813,50 @@
         (prop.notes.length ? '<ul>' + prop.notes.map(n => '<li>' + esc(n) + '</li>').join("") + '</ul>' : "") +
         (prop.changes.length ? '<div class="small muted" style="margin-top:6px">Days that change:</div><ul>' + prop.changes.map(ch => '<li>' + ch + '</li>').join("") + '</ul>' : "") +
         (prop.understood ? '<div class="mp-actions"><button type="button" class="btn btn-primary sm" data-act="mp-ai-apply">Apply</button><button type="button" class="btn btn-text sm" data-act="mp-ai-discard">Discard</button></div>'
-          : '<div class="small muted" style="margin-top:6px">Try “no mushroom”, “sambar on Wednesday”, “max 1 egg curry”, or “swap Tue and Thu”.</div>') + '</div>';
+          : '<div class="small muted" style="margin-top:6px">Try “replan rest of week”, “shuffle tomorrow”, “no mushroom”, or “sambar on Wednesday”.</div>') + '</div>';
     }
-    h += '<form class="mp-ai-in" data-mp-form="ai"><input id="mpAiIn" placeholder="e.g. No mushroom, sambar on Wed" autocomplete="off" enterkeyhint="send">' +
+    h += '<form class="mp-ai-in" data-mp-form="ai"><input id="mpAiIn" placeholder="e.g. Replan rest of week, or shuffle tomorrow" autocomplete="off" enterkeyhint="send">' +
       '<button class="mp-send" type="submit" aria-label="Send"' + (MP_UI.aiBusy ? " disabled" : "") + '>' + I.send + '</button></form>' +
-      '<div class="mp-sugg">' + ["No mushroom this week", "Sambar on Wednesday", "Max 1 egg curry", "Swap Tue and Thu", "North Indian on weekend", "Build a new week", "More paneer"].map(s => '<button type="button" data-act="mp-ai-sugg" data-t="' + esc(s) + '">' + esc(s) + '</button>').join("") + '</div></div>';
+      '<div class="mp-sugg">' + ["Replan rest of week", "Shuffle tomorrow", "No mushroom this week", "Sambar on Wednesday", "Max 1 egg curry", "Swap Tue and Thu", "North Indian on weekend", "Build a new week"].map(s => '<button type="button" data-act="mp-ai-sugg" data-t="' + esc(s) + '">' + esc(s) + '</button>').join("") + '</div></div>';
     return h;
   }
   function mpWeekHTML(wk) {
     const ppl = mpPeople(), dates = mpWeekDates(MP_UI.ws), myRole = mpMyRole();
+    const logged = mpWeekLoggedInfo(MP_UI.ws, wk);
+    const curWs = mpWeekStart(todayIso()), isCurWk = MP_UI.ws === curWs;
+    const restStart = mpRestStartIdx(MP_UI.ws);
+    const todayD = todayIso(), tmrD = addDays(todayD, 1);
     let h = mpAiHTML();
-    h += '<div class="mp-actions" style="margin:0 0 12px"><button type="button" class="btn btn-tonal" data-act="mp-auto">✨ New week</button><button type="button" class="btn btn-text" style="border:1px solid var(--fc-border)" data-act="mp-clear">Start blank</button></div>';
+    if (logged.loggedDays.length) {
+      const parts = logged.loggedDays.map(i => MP_DAYS[i] + (logged.byDay[i].rawSummary ? " (" + esc(logged.byDay[i].rawSummary) + ")" : ""));
+      h += '<div class="mp-logged-strip" id="mpLoggedStrip"><b>Logged this week:</b> ' + parts.join(" · ") + ' — shuffle &amp; replan will avoid repeats.</div>';
+    }
+    if (isCurWk && restStart >= 0 && restStart <= 6) {
+      const rLbl = MP_DAYS[restStart] + (restStart < 6 ? "–Sun" : "");
+      h += '<div class="mp-actions" style="margin:0 0 12px;gap:6px">' +
+        '<button type="button" class="btn btn-tonal" id="mpReplanRestBtn" style="white-space:nowrap;font-size:13px;padding:9px 10px" data-act="mp-replan-rest"' + (MP_UI.busyRest ? " disabled" : "") + '>' + (MP_UI.busyRest ? "Replanning…" : "↻ Replan " + rLbl) + '</button>' +
+        '<button type="button" class="btn btn-text" style="border:1px solid var(--fc-border);flex:0 0 auto;white-space:nowrap;font-size:13px;padding:9px 11px" data-act="mp-auto">New week</button>' +
+        '<button type="button" class="btn btn-text" style="border:1px solid var(--fc-border);flex:0 0 auto;white-space:nowrap;font-size:13px;padding:9px 11px" data-act="mp-clear">Blank</button></div>';
+    } else {
+      h += '<div class="mp-actions" style="margin:0 0 12px"><button type="button" class="btn btn-tonal" data-act="mp-auto">✨ New week</button><button type="button" class="btn btn-text" style="border:1px solid var(--fc-border)" data-act="mp-clear">Start blank</button></div>';
+    }
     wk.forEach((d, i) => {
-      h += '<div class="card mp-day" role="button" tabindex="0" data-act="mp-open" data-i="' + i + '"><div class="mp-day-top"><b>' + MP_DAYS[i] + '</b><span class="muted small">' + esc(mpShortDate(dates[i])) + '</span>';
-      if (!d || !mpDayHasMeals(d)) { h += '</div><div class="mp-empty-day">+ Tap to pick meals for ' + MP_DAYS[i] + '</div></div>'; return; }
+      const dayLogInfo = logged.byDay[i];
+      const relBadge = dates[i] === todayD ? '<span class="mp-today-badge">Today</span>' : dates[i] === tmrD ? '<span class="mp-today-badge">Tmr</span>' : "";
+      const busy = MP_UI.busyDay === i;
+      const shufBtn = '<button type="button" class="mp-shuf-btn" data-act="mp-shuffle-day" data-i="' + i + '" aria-label="Shuffle ' + MP_DAYS[i] + '"' + (busy ? " disabled" : "") + '>' + (busy ? "…" : "↻ Shuffle") + '</button>';
+      h += '<div class="card mp-day' + (dayLogInfo && dayLogInfo.hasLogs ? " logged-day" : "") + '" role="button" tabindex="0" data-act="mp-open" data-i="' + i + '"><div class="mp-day-top"><b>' + MP_DAYS[i] + '</b><span class="muted small">' + esc(mpShortDate(dates[i])) + '</span>' + relBadge;
+      if (!d || !mpDayHasMeals(d)) {
+        h += '<span class="mp-day-acts">' + shufBtn + '</span></div><div class="mp-empty-day">+ Tap to pick meals for ' + MP_DAYS[i] + '</div></div>';
+        return;
+      }
       const rT = mpSolve(d, "T"), rP = mpSolve(d, "P"), tp = mpTips(d)[0];
       const myR = myRole === "P" ? rP : rT;
       const ds = mpDaySyncState(dates[i], d, myRole, myR);
-      const syncPill = ds === "synced" ? '<span class="mp-sync-pill">✓ Synced</span>' : ds === "stale" ? '<span class="mp-sync-pill warn">Update</span>' : "";
+      const syncPill = ds === "synced" ? '<span class="mp-sync-pill">✓ Synced</span>' : ds === "stale" ? '<span class="mp-sync-pill warn">Update</span>' : (dayLogInfo && dayLogInfo.hasLogs ? '<span class="mp-sync-pill">✓ Logged</span>' : "");
       const bfN = d.bf && MP_BF[d.bf] ? MP_BF[d.bf].n : "Not chosen", bfYt = (d.bf && MP_BF[d.bf] && MP_BF[d.bf].yt) || "";
-      const typeTag = mpHasMain(d) ? '<span class="mp-tag ' + d.type + '">' + (d.type === "dal" ? "Dal + fry" : "Curry") + '</span>' : '<span class="mp-tag">Custom</span>';
-      h += syncPill + typeTag + '</div>' +
+      const typeTag = mpHasMain(d) ? '<span class="mp-tag ' + d.type + '">' + (d.type === "dal" ? "Dal" : "Curry") + '</span>' : '<span class="mp-tag">Custom</span>';
+      h += '<span class="mp-day-acts">' + syncPill + typeTag + shufBtn + '</span></div>' +
         '<div class="mp-mrow"><span class="mp-mdot bf"></span><span class="mp-ml">Breakfast</span><span class="mp-mv">' + esc(bfN) + mpYtLink(bfYt) + (d.bfP && MP_BF[d.bfP] ? ' <span class="muted small">· ' + esc(ppl.P.name) + ': ' + esc(MP_BF[d.bfP].n) + '</span>' : "") + (d.boost && d.boost !== "none" && MP_BOOST[d.boost] ? ' <span class="muted small">' + esc(MP_BOOST[d.boost].n) + '</span>' : "") + '</span></div>' +
         '<div class="mp-mrow"><span class="mp-mdot ln"></span><span class="mp-ml">Lunch = Dinner</span><span class="mp-mv">' + esc(mpMainName(d)) + mpYtLink(mpMainYt(d)) + '</span></div>' +
         '<div class="mp-mrow"><span class="mp-mdot pr"></span><span class="mp-ml">Protein add-on</span><span class="mp-mv">' + mpAddonTxt(d, ppl) + '</span></div>' +
@@ -3365,7 +3864,7 @@
         (tp ? '<div class="mp-tipline">' + I.bulb + '<span><b style="color:var(--fc-fg);font-weight:600">' + esc(tp[0]) + '</b> — ' + esc(tp[1]) + '</span></div>' : "") +
         '<div class="mp-fit">' + mpFitRow("T", rT, ppl) + mpFitRow("P", rP, ppl) + '</div></div>';
     });
-    h += '<p class="small muted" style="text-align:center;margin:8px 0">Tap any day to pick meals, review raw weights, and approve to sync into Today.</p>';
+    h += '<p class="small muted" style="text-align:center;margin:8px 0">Tap ↻ Shuffle on any day for instant swap, or tap the card to customize &amp; sync to Today.</p>';
     return h;
   }
   function mpRulesHTML(wk) {
@@ -3518,10 +4017,10 @@
     if (!d) return;
     mpCompileRules();
     const st = body.scrollTop;
-    const ppl = mpPeople(), c = mpCounts(wk, i), h = mpMainHas(d), proteinMain = h.chicken || h.paneer || h.egg;
+    const ppl = mpPeople(), c = mpCounts(wk, i, MP_UI.openWs), h = mpMainHas(d), proteinMain = h.chicken || h.paneer || h.egg;
     const bfOrder = {}; (proteinMain ? Object.keys(MP_BF) : MP_PROT_BF.concat(MP_OTHER_BF)).forEach(kk => { bfOrder[kk] = MP_BF[kk]; });
-    const dayViol = mpViolations(wk).filter(v => mpDishIds(d).some(id => v.includes(MP_DISH[id].n)) || v.startsWith(MP_DAYS[i] + ":"));
-    let x = '<div class="mp-day-tools"><button type="button" class="btn btn-tonal sm" data-act="mp-regen">↻ Auto-fill day</button><button type="button" class="btn btn-text sm" style="border:1px solid var(--fc-border)" data-act="mp-swapopen">⇄ Swap day</button><button type="button" class="btn btn-text sm" style="border:1px solid var(--fc-border)" data-act="mp-jump-yt">▶ YouTube</button><button type="button" class="btn btn-text sm" style="border:1px solid var(--fc-border)" data-act="mp-clearday">Clear</button></div>';
+    const dayViol = mpViolations(wk, MP_UI.openWs).filter(v => mpDishIds(d).some(id => v.includes(MP_DISH[id].n)) || v.startsWith(MP_DAYS[i] + ":"));
+    let x = '<div class="mp-day-tools"><button type="button" class="btn btn-tonal sm" data-act="mp-regen">↻ Shuffle day</button><button type="button" class="btn btn-text sm" style="border:1px solid var(--fc-border)" data-act="mp-swapopen">⇄ Swap day</button><button type="button" class="btn btn-text sm" style="border:1px solid var(--fc-border)" data-act="mp-jump-yt">▶ YouTube</button><button type="button" class="btn btn-text sm" style="border:1px solid var(--fc-border)" data-act="mp-clearday">Clear</button></div>';
     if (MP_UI.swapOpen) {
       x += '<div class="mp-sheet-card"><div class="small muted" style="margin-bottom:8px">Swap ' + MP_DAYS[i] + '’s menu with…</div><div class="mp-chips">' +
         MP_DAYS.map((dn, j) => j === i ? "" : '<button type="button" class="mp-chip" data-act="mp-swapwith" data-i="' + j + '">' + dn + ' <span class="muted small">' + (wk[j] && mpDayHasMeals(wk[j]) ? esc(wk[j].type === "dal" ? (MP_DAL[wk[j].dal] ? MP_DAL[wk[j].dal].n : "Dal") : (MP_CURRY[wk[j].curry] ? MP_CURRY[wk[j].curry].n : "Curry")) : "empty") + '</span></button>').join("") + '</div></div>';
@@ -3552,16 +4051,17 @@
     // 3 Add-ons & Snack
     x += '<div class="mp-sheet-card"><div class="mp-sec-title"><span class="mp-step-n">3</span>Protein add-ons &amp; snack</div>' +
       '<div class="mp-toggle-row"><span class="mp-av T">' + esc(ppl.T.name.charAt(0).toUpperCase()) + '</span><div class="tx">' + esc(ppl.T.name) + ' · Chicken starter<small>100 g raw breast, 5 g oil · lunch + dinner</small></div><button type="button" class="mp-sw" data-act="mp-tst" aria-pressed="' + !!d.tStarter + '" aria-label="Chicken starter"></button></div>' +
-      '<div class="mp-toggle-row" style="display:block"><div class="mp-row" style="margin-bottom:8px"><span class="mp-av P">' + esc(ppl.P.name.charAt(0).toUpperCase()) + '</span><div class="tx">' + esc(ppl.P.name) + ' · Paneer starter<small>Low-fat paneer, with dinner</small></div></div>' + mpChipsHTML("mp-pst", null, MP_PSTART, d.pStarter || "none", c) + '</div>' +
+      '<div class="mp-toggle-row" style="display:block"><div class="mp-row" style="margin-bottom:8px"><span class="mp-av P">' + esc(ppl.P.name.charAt(0).toUpperCase()) + '</span><div class="tx">' + esc(ppl.P.name) + ' · Paneer starter<small>Low-fat paneer, replaces dinner rice/dal</small></div></div>' + mpChipsHTML("mp-pst", null, MP_PSTART, d.pStarter || "none", c) + '</div>' +
       '<div class="mp-toggle-row"><span class="mp-mdot sn" style="width:10px;height:10px"></span><div class="tx">Evening snack · both<small>Milk + protein shake</small></div><button type="button" class="mp-sw" data-act="mp-snack" aria-pressed="' + (d.snack !== false) + '" aria-label="Evening snack"></button></div></div>';
     // 4 Portions (raw weights to review & approve)
     const who = MP_UI.sheetWho || mpMyRole(), r = mpSolve(d, who), tg = r.tg;
-    x += '<div class="mp-sheet-card" id="mpPortionsCard"><div class="mp-sec-title"><span class="mp-step-n">4</span>Raw portions <span class="muted small">· synced to Today on approve</span></div>' +
+    x += '<div class="mp-sheet-card" id="mpPortionsCard"><div class="mp-sec-title"><span class="mp-step-n">4</span>Raw portions <span class="muted small">· sticks to your usuals</span></div>' +
       '<div class="mp-seg"><button type="button" data-act="mp-who" data-v="T" aria-pressed="' + (who === "T") + '">' + esc(ppl.T.name) + '</button><button type="button" data-act="mp-who" data-v="P" aria-pressed="' + (who === "P") + '">' + esc(ppl.P.name) + '</button></div>';
     if (!mpDayHasMeals(d)) {
       x += '<div class="mp-hint" style="margin-top:10px">Pick Breakfast or Lunch &amp; Dinner above — raw ingredients &amp; portions will calculate here automatically.</div>';
     } else {
       x += (r.tot.p < tg.p - 5 ? '<div class="mp-hint warn">' + esc(ppl[who].name) + ' is ' + g(tg.p - r.tot.p) + ' g short on protein — try a protein breakfast, boost, or starter.</div>' : "") +
+        (tg.kcal - r.tot.kcal > 180 ? '<div class="mp-hint" style="margin-top:8px">Sticking to your usual portions · room for +Banana or +Mishti doi below.</div>' : "") +
         '<div class="mp-tot" style="margin-top:12px">' + mpTotRow("Kcal", r.tot.kcal, tg.kcal, "", "") + mpTotRow("Protein", r.tot.p, tg.p, "g", "") + mpTotRow("Fiber", r.tot.fib, tg.fib, "g", "gold") + mpTotRow("Carbs", r.tot.c, tg.c, "g", "") + mpTotRow("Fat", r.tot.f, tg.f, "g", "gold") + '</div>';
     }
     MEALS.forEach(meal => {
@@ -3576,9 +4076,10 @@
         const fi = mpResolveFood(it.k, r.rm);
         const lbl = it.src === "tst" ? "Chicken starter · " : it.src === "pst" && MP_PSTART[d.pStarter] ? MP_PSTART[d.pStarter].n + " · " : it.src === "fat" ? "Cooking fat · " : it.src === "extra" ? "Added · " : "";
         const showCat = fi.name.toLowerCase() !== fi.short.toLowerCase() ? fi.name + " · " : "";
+        const uTag = it.src === "extra" ? "" : ("usual " + esc(mpQtyTxt(it.k, it.def, r.rm)) + (it.usualSrc === "logs" ? " · from logs" : ""));
         x += '<div class="mp-it' + (off ? " off" : "") + '"><div class="nm">' + esc(fi.short) + (it.pin && !off && it.src !== "extra" ? '<span class="mp-pin" title="Pinned"></span>' : "") +
           (dlt && !it.pin ? '<span class="mp-delta ' + (dlt > 0 ? "up" : "down") + '">' + (dlt > 0 ? "▲" : "▼") + ' auto</span>' : "") +
-          '<small>' + esc(lbl + showCat) + (it.src === "extra" ? "" : "usual " + esc(mpQtyTxt(it.k, it.def, r.rm))) + '</small></div>' +
+          '<small>' + esc(lbl + showCat) + uTag + '</small></div>' +
           (off ? '<button type="button" class="btn btn-text sm" data-act="mp-restore" data-id="' + esc(it.id) + '">Restore</button><span></span>' :
           '<div class="mp-stp"><button type="button" data-act="mp-dec" data-id="' + esc(it.id) + '" aria-label="Less">−</button><span class="num">' + esc(mpQtyTxt(it.k, it.qty, r.rm)) + '</span><button type="button" data-act="mp-inc" data-id="' + esc(it.id) + '" aria-label="More">+</button></div>' +
           '<button type="button" class="mp-rm" data-act="mp-rm" data-id="' + esc(it.id) + '" data-src="' + esc(it.src) + '" aria-label="Remove">✕</button>') + '</div>';
@@ -3590,7 +4091,7 @@
       }
     });
     x += '<div class="mp-actions"><button type="button" class="btn btn-tonal sm" data-act="mp-saveusual">Save as usual</button><button type="button" class="btn btn-text sm" style="border:1px solid var(--fc-border)" data-act="mp-reset">Reset to auto</button></div>' +
-      '<p class="small muted" style="margin:8px 0 0">▲/▼ auto = adjusted to fit target. −/+ pins an amount; ✕ removes it for this day.</p></div>';
+      '<p class="small muted" style="margin:8px 0 0">Portions stay locked to your usuals (only lean protein adjusts if short). −/+ pins your own amount.</p></div>';
     // YouTube recipe card
     x += mpYtCardHTML();
     // Smart pairings
@@ -3645,7 +4146,7 @@
         const ri = Number(d.i), v = prompt("Edit house rule", p.rules[ri]);
         if (v == null) return true;
         if (v.trim()) p.rules[ri] = v.trim(); else p.rules.splice(ri, 1);
-        mpCompileRules(p.rules); mpFixWeek(mpGetWeek(MP_UI.ws, true)); mpTouchPlan(); renderPlan();
+        mpCompileRules(p.rules); mpFixWeek(mpGetWeek(MP_UI.ws, true), MP_UI.ws); mpTouchPlan(); renderPlan();
         snack("Rules updated · plan re-checked"); return true;
       }
       case "mp-tg": {
@@ -3671,7 +4172,10 @@
         snack("Meal plan shown for " + niceDate(dt));
         return true;
       }
-      case "mp-regen": if (wk) { mpRegenDay(wk, MP_UI.openI); delete wk[MP_UI.openI].starterManual; mpTouchPlan(); mpRenderSheet(); snack("Auto-filled " + MP_DAYS[MP_UI.openI]); } return true;
+      case "mp-shuffle-day": mpShuffleDay(MP_UI.ws || mpWeekStart(activeDate), Number(d.i)); return true;
+      case "mp-shuffle-date": { const dt = d.date || activeDate; mpShuffleDay(mpWeekStart(dt), mpDayIndex(dt)); return true; }
+      case "mp-replan-rest": { const ws = MP_UI.ws || mpWeekStart(activeDate); mpReplanRest(ws, mpRestStartIdx(ws)); return true; }
+      case "mp-regen": if (wk) { mpShuffleDay(MP_UI.openWs, MP_UI.openI, { inSheet: true }); } return true;
       case "mp-swapopen": MP_UI.swapOpen = !MP_UI.swapOpen; mpRenderSheet(); return true;
       case "mp-swapwith": {
         const j = Number(d.i), i = MP_UI.openI;
@@ -6248,6 +6752,9 @@
       startYt: mpStartYt, useYt: mpUseYt, logMeal: mpLogMeal, logAll: mpLogAll, approveDay: mpApproveDay,
       daySyncState: mpDaySyncState, mealSyncState: mpMealSyncState, blankDay: mpBlankDay,
       isIgnored: mpIsIgnored, setIgnored: mpSetIgnored,
+      shuffleDay: mpShuffleDay, replanRest: mpReplanRest, weekLogged: mpWeekLoggedInfo,
+      detectLogged: mpDetectLoggedDishes, learnedUsual: mpLearnedUsual, isStarchy: mpIsStarchy,
+      countsWithLogged: mpCountsWithLogged, restStartIdx: mpRestStartIdx,
       openDaySheet: mpOpenDaySheet, myRole: mpMyRole, people: mpPeople, dayForDate: mpDayForDate,
       weekStart: mpWeekStart, customDishes: () => (state.plan && state.plan.customDishes) || {},
       get UI() { return MP_UI; }, get prefs() { return mpPrefs; }, DISH: MP_DISH, CURRY: MP_CURRY, BF: MP_BF, DAL: MP_DAL, FRY: MP_FRY,
