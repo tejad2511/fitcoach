@@ -183,7 +183,7 @@
   .row-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 450; }
   .row-sub { font-size: 13px; color: var(--fc-muted); font-variant-numeric: tabular-nums; }
   .row-end { text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 500; flex-shrink: 0; }
-  .row-end .row-sub { font-size: 12px; font-weight: 400; }
+  .row-end .row-sub { font-size: 12px; font-weight: 400; white-space: nowrap; }
   .meal-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
   .repeat { margin-top: 12px; width: 100%; display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 16px; background: var(--fc-chip); border: 1px solid color-mix(in srgb, var(--fc-line) 70%, transparent); text-align: left; transition: background .15s; }
   .repeat:active { background: var(--fc-tonal); }
@@ -1831,7 +1831,7 @@
       '<div class="swipe-bg" aria-hidden="true">' + I.trash + '<span>Remove</span></div>' +
       '<button type="button" class="row" data-act="edit" data-id="' + l.id + '">' +
       '<div class="row-main"><div class="row-name">' + esc(l.name) + '</div><div class="row-sub">' + esc(qtyLabel(l.qty, l.unit)) + '</div></div>' +
-      '<div class="row-end"><div>' + k(m.kcal) + ' <span class="row-sub">kcal</span></div><div class="row-sub">' + g(m.p) + 'g P</div></div></button></div>';
+      '<div class="row-end"><div>' + k(m.kcal) + ' <span class="row-sub">kcal</span></div><div class="row-sub">' + g(m.p) + 'g P · ' + q1(m.fib) + 'g Fib</div></div></button></div>';
   }
   function freqStripHTML(meal, freq, hasItems) {
     if (!freq.length) return "";
@@ -1854,7 +1854,7 @@
         '</div><button type="button" class="add-btn" data-act="add" data-meal="Snack">' + I.plus + 'Add</button></div>';
     }
     let html = '<div class="card" data-meal-card="' + meal + '"><div class="meal-h"><div><div class="meal-name">' + MEAL_LABEL[meal] + '</div>' +
-      '<div class="meal-meta">' + (items.length ? k(s.kcal) + ' kcal · ' + g(s.p) + 'g protein' : (meal === "Snack" ? 'Optional' : 'Nothing logged')) + '</div></div>' +
+      '<div class="meal-meta">' + (items.length ? k(s.kcal) + ' kcal · ' + g(s.p) + 'g P · ' + q1(s.fib) + 'g Fib' : (meal === "Snack" ? 'Optional' : 'Nothing logged')) + '</div></div>' +
       '<button type="button" class="add-btn" data-act="add" data-meal="' + meal + '">' + I.plus + 'Add</button></div>';
     if (items.length) {
       html += '<div class="rows">' + items.map(logRowHTML).join("") + '</div>' +
@@ -1933,7 +1933,7 @@
           '<span class="dm-k">' + k(ms.kcal) + '</span><span class="dm-ic">' + I.copy + '</span></button>';
       }).join("");
       return '<div class="card day" data-day="' + d.date + '"><div class="day-h"><button type="button" style="text-align:left" data-act="hist-open" data-date="' + d.date + '"><div class="day-name">' + esc(niceDate(d.date)) + '</div>' +
-        '<div class="small muted num">' + k(d.tot.kcal) + ' kcal · ' + g(d.tot.p) + 'g protein' + (w != null ? ' · ' + w.toFixed(1) + ' kg' : '') + '</div></button>' +
+        '<div class="small muted num">' + k(d.tot.kcal) + ' kcal · ' + g(d.tot.p) + 'g P · ' + q1(d.tot.fib) + 'g Fib' + (w != null ? ' · ' + w.toFixed(1) + ' kg' : '') + '</div></button>' +
         (same ? '<span class="small muted">Viewing</span>' : '<button type="button" class="btn btn-tonal sm" data-act="hist-copy-day" data-date="' + d.date + '">' + I.copy + 'Copy to ' + esc(target) + '</button>') +
         '</div><div>' + meals + '</div></div>';
     }).join("");
@@ -1961,7 +1961,7 @@
       : (item._sharedBy ? '<span class="pin-badge">BY ' + esc(String(item._sharedBy).toUpperCase()) + '</span>' : '');
     return '<div class="prow"><button type="button" class="prow-main" data-act="open-item" data-name="' + esc(item.name) + '">' +
       '<div class="row-name">' + esc(item.name) + badge + '</div>' +
-      '<div class="row-sub">' + esc(qtyLabel(pq.qty, pq.unit)) + ' · ' + k(m.kcal) + ' kcal · ' + g(m.p) + 'g P</div></button>' +
+      '<div class="row-sub">' + esc(qtyLabel(pq.qty, pq.unit)) + ' · ' + k(m.kcal) + ' kcal · ' + g(m.p) + 'g P · ' + q1(m.fib) + 'g Fib</div></button>' +
       (extra || "") +
       '<button type="button" class="plus" data-act="quick-add" data-name="' + esc(item.name) + '" data-qty="' + pq.qty + '" data-unit="' + esc(pq.unit) + '" aria-label="Add ' + esc(item.name) + '">' + I.plus + '</button></div>';
   }
@@ -1969,7 +1969,7 @@
     const m = calc(gr.ref, gr.qty, gr.unit);
     return '<div class="prow"><button type="button" class="prow-main" data-act="open-item" data-name="' + esc(gr.name) + '" data-qty="' + gr.qty + '" data-unit="' + esc(gr.unit) + '">' +
       '<div class="row-name">' + esc(gr.name) + (gr.pinned ? '<span class="pin-badge">PINNED</span>' : "") + '</div>' +
-      '<div class="row-sub">' + esc(qtyLabel(gr.qty, gr.unit)) + ' · ' + k(m.kcal) + ' kcal · ' + g(m.p) + 'g P' + (gr.count ? ' · ' + gr.count + '×' : '') + '</div></button>' +
+      '<div class="row-sub">' + esc(qtyLabel(gr.qty, gr.unit)) + ' · ' + k(m.kcal) + ' kcal · ' + g(m.p) + 'g P · ' + q1(m.fib) + 'g Fib' + (gr.count ? ' · ' + gr.count + '×' : '') + '</div></button>' +
       (withHide ? '<button type="button" class="xbtn" data-act="portion-hide" data-key="' + esc(gr.key) + '" data-name="' + esc(gr.name) + '" data-qty="' + gr.qty + '" aria-label="Remove from my portions">' + I.close + '</button>' : "") +
       '<button type="button" class="plus" data-act="quick-add" data-name="' + esc(gr.name) + '" data-qty="' + gr.qty + '" data-unit="' + esc(gr.unit) + '" aria-label="Add ' + esc(gr.name) + '">' + I.plus + '</button></div>';
   }
@@ -3756,7 +3756,7 @@
         : st === "stale"
           ? '<button type="button" class="mp-logbtn warn" data-act="mp-log" data-date="' + activeDate + '" data-meal="' + m + '">Update</button>'
           : '<button type="button" class="mp-logbtn" data-act="mp-log" data-date="' + activeDate + '" data-meal="' + m + '">Log as planned</button>';
-      return '<div class="mp-pm"><span class="mp-mdot ' + dot + '"></span><div class="t"><b style="font-weight:600">' + MEAL_LABEL[m] + '</b> <span class="num muted mp-pm-meta">' + k(mk.kcal) + ' kcal · ' + g(mk.p) + 'g P</span><small>' + esc(mealsTxt[m]) + mpYtLink(mealYt[m]) + '</small><span class="mp-pm-ing">' + esc(rawLine) + '</span></div>' + btn + '</div>';
+      return '<div class="mp-pm"><span class="mp-mdot ' + dot + '"></span><div class="t"><b style="font-weight:600">' + MEAL_LABEL[m] + '</b> <span class="num muted mp-pm-meta">' + k(mk.kcal) + ' kcal · ' + g(mk.p) + 'g P · ' + q1(mk.fib) + 'g Fib</span><small>' + esc(mealsTxt[m]) + mpYtLink(mealYt[m]) + '</small><span class="mp-pm-ing">' + esc(rawLine) + '</span></div>' + btn + '</div>';
     }).join("");
     const ctaLbl = ds === "stale" ? "Sync updated portions to " + niceDate(activeDate) : "Approve & add all raw items to " + niceDate(activeDate);
     const tp = mpTips(d)[0];
@@ -3917,7 +3917,7 @@
       const pq = preferredQty(f), m = calc(refOf(f), pq.qty, pq.unit);
       return '<button type="button" class="mp-pick-row" data-act="mp-pick-add" data-name="' + esc(f.name) + '" data-q="' + pq.qty + '">' +
         '<span>' + esc(shortName(f.name)) + ' <span class="muted small">· ' + esc(qtyLabel(pq.qty, pq.unit)) + '</span></span>' +
-        '<span class="num small muted">' + k(m.kcal) + ' kcal · ' + g(m.p) + 'g P</span></button>';
+        '<span class="num small muted">' + k(m.kcal) + ' kcal · ' + g(m.p) + 'g P · ' + q1(m.fib) + 'g Fib</span></button>';
     }).join("");
   }
   function mpRenderFoodPickerResults() {
@@ -4067,7 +4067,7 @@
     MEALS.forEach(meal => {
       const its = r.items.filter(it => it.meal === meal);
       const mk = mpTotals(its, r.rm), dot = { Breakfast: "bf", Lunch: "ln", Snack: "sn", Dinner: "dn" }[meal];
-      x += '<div class="mp-meal-h"><span class="mp-mdot ' + dot + '"></span>' + MEAL_LABEL[meal] + '<span class="k num">' + k(mk.kcal) + ' kcal · ' + g(mk.p) + 'g P</span></div>';
+      x += '<div class="mp-meal-h"><span class="mp-mdot ' + dot + '"></span>' + MEAL_LABEL[meal] + '<span class="k num">' + k(mk.kcal) + ' kcal · ' + g(mk.p) + 'g P · ' + q1(mk.fib) + 'g Fib</span></div>';
       if (!its.length) {
         x += '<div class="small muted" style="padding:4px 0 2px">No items selected yet</div>';
       }
@@ -4318,7 +4318,7 @@
     if (!added.length) { foot.hidden = true; return; }
     const s = sum(added);
     foot.hidden = false;
-    foot.innerHTML = '<div class="grow small"><b>' + added.length + ' added</b> to ' + MEAL_LABEL[AS.meal] + ' · ' + k(s.kcal) + ' kcal · ' + g(s.p) + 'g P</div><button type="button" class="btn btn-primary sm" data-act="sheet-close" data-sheet="add">Done</button>';
+    foot.innerHTML = '<div class="grow small"><b>' + added.length + ' added</b> to ' + MEAL_LABEL[AS.meal] + ' · ' + k(s.kcal) + ' kcal · ' + g(s.p) + 'g P · ' + q1(s.fib) + 'g Fib</div><button type="button" class="btn btn-primary sm" data-act="sheet-close" data-sheet="add">Done</button>';
   }
   function swapSuggestions(sw) {
     const curName = String(sw.name || "").toLowerCase();
@@ -4365,7 +4365,7 @@
         if (todays.length) {
           html += '<div class="sec-label" id="eatenTodaySec">Already eaten ' + (AS.date === todayIso() ? "today" : "this day") + '</div>' + todays.map(l => {
             const m = calc(l.ref, l.qty, l.unit);
-            return '<div class="prow"><div class="prow-main"><div class="row-name">' + esc(l.name) + '</div><div class="row-sub">' + esc(qtyLabel(l.qty, l.unit)) + ' · ' + k(m.kcal) + ' kcal · ' + g(m.p) + 'g P · in ' + MEAL_LABEL[l.meal] + '</div></div>' +
+            return '<div class="prow"><div class="prow-main"><div class="row-name">' + esc(l.name) + '</div><div class="row-sub">' + esc(qtyLabel(l.qty, l.unit)) + ' · ' + k(m.kcal) + ' kcal · ' + g(m.p) + 'g P · ' + q1(m.fib) + 'g Fib · in ' + MEAL_LABEL[l.meal] + '</div></div>' +
               '<button type="button" class="plus" data-act="quick-add" data-name="' + esc(l.name) + '" data-qty="' + l.qty + '" data-unit="' + esc(l.unit) + '" aria-label="Add ' + esc(l.name) + ' again">' + I.plus + '</button></div>';
           }).join("");
         }
@@ -4390,7 +4390,7 @@
             '<button type="button" class="btn btn-tonal sm" data-act="lookup" data-q="' + esc(p.query) + '" data-qty="' + (p.qty || "") + '" data-unit="' + esc(p.unit || "") + '" data-raw="' + esc(p.raw) + '">' + I.spark + 'Look up</button></div>';
         }
         const m = calc(refOf(p.item), p.qty, p.unit);
-        return '<div class="prow"><div class="prow-main"><div class="row-name">' + esc(p.item.name) + '</div><div class="row-sub" data-parsed-sub="' + i + '">' + k(m.kcal) + ' kcal · ' + g(m.p) + 'g P · ' + g(m.c) + 'g C · ' + g(m.f) + 'g F</div></div>' +
+        return '<div class="prow"><div class="prow-main"><div class="row-name">' + esc(p.item.name) + '</div><div class="row-sub" data-parsed-sub="' + i + '">' + k(m.kcal) + ' kcal · ' + g(m.p) + 'g P · ' + q1(m.fib) + 'g Fib · ' + g(m.c) + 'g C · ' + g(m.f) + 'g F</div></div>' +
           '<input class="qty-in" inputmode="decimal" data-parsed-qty="' + i + '" value="' + q1(p.qty) + '" aria-label="Quantity"><span class="small muted" style="width:44px">' + esc(unitLabel(p.unit)) + '</span></div>';
       }).join("");
       if (matched.length) {
@@ -4501,7 +4501,7 @@
     const ptPrefix = isPt ? (esc(activeTargets("partner").name) + "’s chart · ") : "";
     const html = sheetHead(esc(nextED.name), "editor") +
       '<div class="sheet-body">' +
-      '<div class="small muted num">' + ptPrefix + esc(qtyLabel(r.base_qty, r.base_unit)) + ' = ' + k(r.kcal) + ' kcal · ' + q1(r.protein_g) + 'g P · ' + q1(r.carbs_g) + 'g C · ' + q1(r.fat_g) + 'g F</div>' +
+      '<div class="small muted num">' + ptPrefix + esc(qtyLabel(r.base_qty, r.base_unit)) + ' = ' + k(r.kcal) + ' kcal · ' + q1(r.protein_g) + 'g P · ' + q1(r.fiber_g) + 'g Fib · ' + q1(r.carbs_g) + 'g C · ' + q1(r.fat_g) + 'g F</div>' +
       '<div class="chips" id="edMeals" style="margin-top:12px">' + mealChips(nextED.meal, "ed-meal") + '</div>' +
       '<div class="qty"><button type="button" class="step" data-act="ed-step" data-dir="-1" aria-label="Less">−</button>' +
       '<input id="edQty" inputmode="decimal" value="' + q1(nextED.qty) + '" aria-label="Amount"><span class="unit">' + esc(unitLabel(nextED.unit)) + '</span>' +
@@ -4540,7 +4540,7 @@
     $("#edChips").innerHTML = chips;
     $("#edMacros").innerHTML = '<div><b>' + k(m.kcal) + '</b><span>kcal</span></div><div><b>' + q1(Math.round(m.p * 10) / 10) + '</b><span>Protein</span></div><div><b>' + g(m.c) + '</b><span>Carbs</span></div><div><b>' + g(m.f) + '</b><span>Fat</span></div><div><b>' + g(m.fib) + '</b><span>Fiber</span></div>';
     const dk = o.kcal + m.kcal, dp = o.p + m.p;
-    $("#edDay").innerHTML = 'Day after this: <span class="' + (dk > t.kcal ? "over" : "") + '">' + k(dk) + ' / ' + k(t.kcal) + ' kcal</span> · ' + g(dp) + ' / ' + g(t.protein) + ' g protein';
+    $("#edDay").innerHTML = 'Day after this: <span class="' + (dk > t.kcal ? "over" : "") + '">' + k(dk) + ' / ' + k(t.kcal) + ' kcal</span> · ' + g(dp) + ' / ' + g(t.protein) + 'g P · ' + q1(o.fib + m.fib) + ' / ' + g(t.fiber) + 'g Fib';
     $("#edSave").textContent = ED.mode === "edit" ? "Save" : (AS && AS.swap ? "Swap in" : "Add to " + MEAL_LABEL[ED.meal]);
     const pl = $("#edPinLabel");
     if (pl) pl.textContent = "Pin to " + MEAL_LABEL[ED.meal] + " quick-add";
@@ -5972,12 +5972,12 @@
         if (!items.length) return;
         const ms = sum(items);
         html += '<div style="display:flex;align-items:center;justify-content:space-between;margin:12px 0 4px">' +
-          '<div class="sec-label" style="margin:0">' + MEAL_LABEL[m] + ' · ' + k(ms.kcal) + ' kcal · ' + g(ms.p) + 'g P</div>' +
+          '<div class="sec-label" style="margin:0">' + MEAL_LABEL[m] + ' · ' + k(ms.kcal) + ' kcal · ' + g(ms.p) + 'g P · ' + q1(ms.fib) + 'g Fib</div>' +
           '<button type="button" class="text-btn" style="padding:4px 8px;font-size:13px" data-act="pt-copy-meal" data-date="' + dt + '" data-meal="' + m + '">' + I.copy + 'Copy ' + MEAL_LABEL[m] + '</button></div>';
         html += items.map((l, idx) => {
           const mm = calc(l.ref, l.qty, l.unit);
           return '<div class="prow"><div class="prow-main"><div class="row-name">' + esc(l.name) + '</div>' +
-            '<div class="row-sub">' + esc(qtyLabel(l.qty, l.unit)) + ' · ' + k(mm.kcal) + ' kcal · ' + g(mm.p) + 'g P</div></div>' +
+            '<div class="row-sub">' + esc(qtyLabel(l.qty, l.unit)) + ' · ' + k(mm.kcal) + ' kcal · ' + g(mm.p) + 'g P · ' + q1(mm.fib) + 'g Fib</div></div>' +
             '<button type="button" class="plus" data-act="pt-copy-item" data-date="' + dt + '" data-meal="' + m + '" data-idx="' + idx + '" aria-label="Copy ' + esc(l.name) + '">' + I.plus + '</button></div>';
         }).join("");
       });
@@ -6575,7 +6575,7 @@
     if (t.id === "edQty" && ED) { const x = parseFloat(t.value); ED.qty = isFinite(x) && x >= 0 ? x : 0; renderEditorDynamic(); return; }
     if (t.dataset && t.dataset.parsedQty != null && AS && AS.parsed) {
       const i = Number(t.dataset.parsedQty); const p = AS.parsed[i]; const x = parseFloat(t.value);
-      if (p && p.item) { p.qty = isFinite(x) && x >= 0 ? x : 0; const m = calc(refOf(p.item), p.qty, p.unit); const sub = document.querySelector('[data-parsed-sub="' + i + '"]'); if (sub) sub.textContent = k(m.kcal) + " kcal · " + g(m.p) + "g P · " + g(m.c) + "g C · " + g(m.f) + "g F"; }
+      if (p && p.item) { p.qty = isFinite(x) && x >= 0 ? x : 0; const m = calc(refOf(p.item), p.qty, p.unit); const sub = document.querySelector('[data-parsed-sub="' + i + '"]'); if (sub) sub.textContent = k(m.kcal) + " kcal · " + g(m.p) + "g P · " + q1(m.fib) + "g Fib · " + g(m.c) + "g C · " + g(m.f) + "g F"; }
       return;
     }
     if (t.dataset && t.dataset.gymW != null) { const x = parseFloat(t.value); state.gym.w[t.dataset.gymW] = isFinite(x) ? x : ""; save(); return; }
